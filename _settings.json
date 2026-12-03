@@ -1,8 +1,10 @@
 {
-  "uid": "ZR0001",
-  "enc": "",
+  "uid": "",
+  "enc": "yTJ6DBoJpzg0oTo6kuVhkVvKXKAbENzFFLUj4y9NL7/yewl9CYhqKVKtEQjtdMhA4AtK6fJ6rI/7fYYcdKWACS40wSpi8Mwb6PrRKueVw4MYMixvTcBBeg==",
   "interval": "minute",
-  "threads": 5,
-  "delay": 0.1,
-  "theme": "dark"
+  "threads": 4,
+  "delay": 0.15,
+  "theme": "dark",
+  "incremental": true,
+  "export_csv": true
 }
