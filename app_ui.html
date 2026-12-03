@@ -33,30 +33,37 @@
             user-select: none;
         }
 
-        /* Top TradingView Master Bar */
+        /* Top Master Navigation Bar */
         header {
             background: var(--toolbar); border-bottom: 1px solid var(--border);
-            height: 44px; display: flex; align-items: center; justify-content: space-between;
-            padding: 0 12px; gap: 8px; flex-shrink: 0; z-index: 20;
+            height: 48px; display: flex; align-items: center; justify-content: space-between;
+            padding: 0 14px; gap: 12px; flex-shrink: 0; z-index: 20;
         }
-        .header-left, .header-center, .header-right { display: flex; align-items: center; gap: 6px; }
-        .logo { font-size: 15px; font-weight: 800; color: #38bdf8; display: flex; align-items: center; gap: 6px; margin-right: 6px; }
+        .header-left, .header-center, .header-right { display: flex; align-items: center; gap: 8px; }
+        .logo { font-size: 14px; font-weight: 800; color: #38bdf8; display: flex; align-items: center; gap: 6px; letter-spacing: -0.2px; white-space: nowrap; }
 
-        .mode-toggle { display: flex; background: var(--input-bg); border: 1px solid var(--border); border-radius: 4px; padding: 2px; }
+        .mode-toggle { display: flex; background: var(--input-bg); border: 1px solid var(--border); border-radius: 6px; padding: 3px; gap: 2px; }
         .mode-btn {
-            background: transparent; border: none; color: var(--text-dim); padding: 4px 10px;
-            font-weight: 700; font-size: 11px; border-radius: 3px; cursor: pointer; transition: 0.15s;
+            background: transparent; border: none; color: var(--text-dim); padding: 5px 12px;
+            font-weight: 700; font-size: 11px; border-radius: 4px; cursor: pointer; transition: 0.15s; white-space: nowrap;
         }
-        .mode-btn.active { background: var(--primary); color: #fff; }
+        .mode-btn:hover { color: var(--text-bright); }
+        .mode-btn.active { background: var(--primary); color: #fff; box-shadow: 0 1px 3px rgba(41,98,255,0.4); }
 
-        .auth-field { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: var(--text-dim); }
+        .session-pill {
+            display: flex; align-items: center; gap: 7px; padding: 4px 10px;
+            background: var(--input-bg); border: 1px solid var(--border); border-radius: 16px;
+            font-size: 11px; font-weight: 600; color: var(--text); cursor: pointer; transition: 0.15s;
+        }
+        .session-pill:hover { border-color: var(--primary); }
+        .auth-field { display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 600; color: var(--text-dim); }
         .auth-field input {
             background: var(--input-bg); border: 1px solid var(--input-border); border-radius: 4px;
-            padding: 4px 8px; color: var(--text); font-size: 11px; outline: none;
+            padding: 6px 10px; color: var(--text); font-size: 12px; outline: none; width: 100%;
         }
         .enc-wrapper { position: relative; display: flex; align-items: center; }
-        .enc-wrapper input { width: 190px; padding-right: 24px; }
-        .enc-eye { position: absolute; right: 6px; cursor: pointer; color: var(--text-dim); }
+        .enc-wrapper input { width: 100%; padding-right: 28px; }
+        .enc-eye { position: absolute; right: 8px; cursor: pointer; color: var(--text-dim); }
 
         .btn {
             background: var(--primary); color: #fff; border: none; border-radius: 4px;
@@ -78,11 +85,29 @@
         .view-panel.active { display: grid; }
 
         /* Downloader View */
-        #view-downloader { grid-template-columns: 340px 1fr; grid-template-rows: 1fr 200px; }
+        #view-downloader { grid-template-columns: 340px 1fr; grid-template-rows: 1fr 220px; }
+        /* Datalake View */
+        #view-datalake { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; padding: 14px; gap: 12px; overflow: hidden; }
+        .dl-kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+        .dl-kpi-card { background: var(--sidebar); border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; }
+        .dl-kpi-label { font-size: 10px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; }
+        .dl-kpi-val { font-size: 18px; font-weight: 800; color: var(--text-bright); margin-top: 2px; }
         .dl-sidebar {
             grid-row: 1 / 3; background: var(--sidebar); border-right: 1px solid var(--border);
-            padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
+            display: flex; flex-direction: column; overflow: hidden;
         }
+        .dl-sidebar-scroll {
+            flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+        }
+        .dl-sidebar-footer {
+            padding: 10px 12px; border-top: 1px solid var(--border); background: var(--toolbar);
+            display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;
+        }
+        .dl-input {
+            background: var(--sidebar); border: 1px solid var(--input-border); border-radius: 4px;
+            padding: 5px 8px; color: var(--text); font-size: 11px; outline: none;
+        }
+        .dl-input:focus { border-color: var(--primary); }
         .card { background: var(--input-bg); border: 1px solid var(--border); border-radius: 6px; padding: 10px; }
         .card-title { font-size: 10px; font-weight: 800; color: #a5b4fc; text-transform: uppercase; margin-bottom: 8px; letter-spacing: 0.5px; }
 
@@ -149,14 +174,15 @@
         .tv-tools-dock {
             grid-column: 1; grid-row: 2;
             background: var(--toolbar); border-right: 1px solid var(--border);
-            display: flex; flex-direction: column; align-items: center; padding: 6px 0; gap: 4px; z-index: 10;
+            display: flex; flex-direction: column; align-items: center; padding: 8px 0; gap: 6px; z-index: 10;
         }
         .tv-tool-btn {
             width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
-            border-radius: 4px; cursor: pointer; color: var(--text-dim); font-size: 15px; transition: 0.15s;
+            border-radius: 6px; cursor: pointer; color: var(--text-dim); font-size: 15px; transition: 0.15s;
+            position: relative;
         }
         .tv-tool-btn:hover { background: rgba(255,255,255,0.08); color: var(--text-bright); }
-        .tv-tool-btn.active { background: var(--primary); color: #fff; }
+        .tv-tool-btn.active { background: rgba(41, 98, 255, 0.2); color: #60a5fa; border: 1px solid rgba(41, 98, 255, 0.5); }
         .tv-tool-sep { width: 24px; height: 1px; background: var(--border); margin: 4px 0; }
 
         /* Chart Canvas Area */
@@ -242,33 +268,25 @@
 <body>
     <header>
         <div class="header-left">
-            <div class="logo">⚡ DataDowner Pro</div>
+            <div class="logo">⚡ DataDowner <span style="font-size:10px; font-weight:700; padding:1px 6px; border-radius:8px; background:rgba(56,189,248,0.15); color:#38bdf8;">PRO</span></div>
             <div class="mode-toggle">
                 <button class="mode-btn" id="btn-mode-dl" onclick="switchMode('dl')">📥 Downloader</button>
-                <button class="mode-btn active" id="btn-mode-an" onclick="switchMode('an')">📈 TradingView Chart</button>
+                <button class="mode-btn active" id="btn-mode-an" onclick="switchMode('an')">📈 Chart & TA</button>
+                <button class="mode-btn" id="btn-mode-lake" onclick="switchMode('lake')">🗄️ Datalake</button>
             </div>
-        </div>
-
-        <div class="header-center">
-            <div class="auth-field">
-                <span>User ID:</span>
-                <input type="text" id="cfg-uid" placeholder="DT0736" style="width:75px;" onchange="saveCurrentSettings()" onblur="saveCurrentSettings()">
-            </div>
-            <div class="auth-field">
-                <span>enctoken:</span>
-                <div class="enc-wrapper">
-                    <input type="password" id="cfg-enc" placeholder="Paste Kite enctoken..." onchange="saveCurrentSettings()" onblur="saveCurrentSettings()">
-                    <span class="enc-eye" onclick="togglePassword()">👁</span>
-                </div>
-            </div>
-            <button class="btn btn-neu" id="btn-verify-token" onclick="checkTokenStatus(true)">🔑 Verify</button>
-            <span class="badge-warn" id="token-badge" style="cursor:pointer;" onclick="showTokenHelp()">Checking...</span>
-            <button class="btn btn-neu" onclick="fetchInstruments(false)">⚡ Master (7d)</button>
-            <span class="badge-warn" id="cache-badge">Checking cache...</span>
         </div>
 
         <div class="header-right">
-            <button class="btn btn-neu" id="theme-btn" onclick="toggleTheme()">☀️ Light</button>
+            <div class="session-pill" onclick="openAuthModal()" title="Configure Kite User ID & enctoken">
+                <span>🔑</span>
+                <span id="session-pill-uid">Kite Session</span>
+                <span class="badge-warn" id="token-badge">Checking...</span>
+            </div>
+            <button class="btn btn-neu" onclick="fetchInstruments(false)" title="Load or refresh 7-day Kite instruments master">⚡ Master</button>
+            <span class="badge-warn" id="cache-badge">Checking...</span>
+            <span id="platform-badge" class="badge-ok" style="font-size:10px;">Web</span>
+            <button class="btn btn-neu" id="theme-btn" onclick="toggleTheme()" title="Toggle Dark / Light Theme">☀️ Light</button>
+            <button class="btn btn-danger" onclick="openExitModal()" title="Stop server / Close app" style="padding:5px 9px;">⏻ Exit</button>
         </div>
     </header>
 
@@ -276,62 +294,79 @@
         <!-- 1. Downloader Mode -->
         <div class="view-panel" id="view-downloader">
             <div class="dl-sidebar">
-                <div class="card">
-                    <div class="card-title">Quick Add</div>
-                    <div style="display:flex; gap:6px;">
-                        <input type="text" id="qa-input" placeholder="256265 or RELIANCE" style="flex:1;" onkeydown="if(event.key==='Enter')quickAdd()">
-                        <select id="qa-exch" style="width:70px;"><option>NSE</option><option>BSE</option><option>NFO</option><option>MCX</option></select>
-                        <button class="btn btn-success" onclick="quickAdd()">+</button>
+                <div class="dl-sidebar-scroll">
+                    <div class="card">
+                        <div class="card-title">1. Add Symbol or Token</div>
+                        <div style="display:flex; gap:6px;">
+                            <input type="text" id="qa-input" class="dl-input" placeholder="256265 or RELIANCE" style="flex:1;" onkeydown="if(event.key==='Enter')quickAdd()">
+                            <select id="qa-exch" class="dl-input" style="width:68px;"><option>NSE</option><option>BSE</option><option>NFO</option><option>MCX</option></select>
+                            <button class="btn btn-success" onclick="quickAdd()">+</button>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Quick Presets</div>
+                        <div class="preset-grid">
+                            <div class="preset-btn" onclick="addPreset('Nifty 50', 'NSE', 256265)">Nifty 50</div>
+                            <div class="preset-btn" onclick="addPreset('BankNifty', 'NSE', 260105)">BankNifty</div>
+                            <div class="preset-btn" onclick="addPreset('FinNifty', 'NSE', 257801)">FinNifty</div>
+                            <div class="preset-btn" onclick="addPreset('India VIX', 'NSE', 264969)">India VIX</div>
+                            <div class="preset-btn" onclick="addPreset('MidNifty', 'NSE', 288009)">MidNifty</div>
+                            <div class="preset-btn" onclick="addPreset('Sensex', 'BSE', 265)">Sensex</div>
+                        </div>
+                        <div style="display:flex; gap:6px; margin-top:8px;">
+                            <button class="btn btn-neu" style="flex:1; font-size:10px; padding:4px;" onclick="addStockBatch(5)">+ Top 5 Stocks</button>
+                            <button class="btn btn-neu" style="flex:1; font-size:10px; padding:4px;" onclick="addStockBatch(10)">+ Top 10 Stocks</button>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                            <div class="card-title" style="margin-bottom:0;">2. Queue (<span id="queue-count">0</span>)</div>
+                            <button class="btn btn-neu" style="padding:2px 8px; font-size:10px;" onclick="clearQueue()">Clear</button>
+                        </div>
+                        <div class="queue-box" id="queue-list"></div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">3. Download & Datalake Config</div>
+                        <div class="form-grid">
+                            <span>Interval:</span>
+                            <select id="cfg-interval" onchange="saveCurrentSettings()">
+                                <option value="minute">minute (1m)</option>
+                                <option value="3minute">3minute</option>
+                                <option value="5minute">5minute</option>
+                                <option value="15minute">15minute</option>
+                                <option value="60minute">60minute</option>
+                                <option value="day">day</option>
+                            </select>
+                            <span>From:</span>
+                            <div style="display:flex; gap:4px; align-items:center;">
+                                <input type="text" id="cfg-from" value="2015-01-01" placeholder="YYYY-MM-DD or auto" style="flex:1; min-width:0;">
+                                <button class="btn btn-neu" style="padding:3px 6px; font-size:10px;" title="Auto-detect earliest available history" onclick="document.getElementById('cfg-from').value='auto'">Auto</button>
+                            </div>
+                            <span>To:</span><input type="date" id="cfg-to">
+                            <span>Threads:</span><input type="number" id="cfg-threads" value="4" min="1" max="16" onchange="saveCurrentSettings()">
+                            <span>Delay (s):</span><input type="number" id="cfg-delay" value="0.15" step="0.05" min="0.05" onchange="saveCurrentSettings()">
+                        </div>
+                        <div style="margin-top:8px; font-size:11px; display:flex; flex-direction:column; gap:5px;">
+                            <label><input type="checkbox" id="cfg-incremental" checked onchange="saveCurrentSettings()"> 🔄 Incremental Sync (Datalake Parquet)</label>
+                            <label><input type="checkbox" id="cfg-export-csv" checked onchange="saveCurrentSettings()"> 📄 Also export CSV</label>
+                            <label><input type="checkbox" id="cfg-merge"> Merge all into one CSV</label>
+                        </div>
                     </div>
                 </div>
 
-                <div class="card">
-                    <div class="card-title">Index Presets</div>
-                    <div class="preset-grid">
-                        <div class="preset-btn" onclick="addPreset('Nifty 50', 'NSE', 256265)">Nifty 50</div>
-                        <div class="preset-btn" onclick="addPreset('BankNifty', 'NSE', 260105)">BankNifty</div>
-                        <div class="preset-btn" onclick="addPreset('FinNifty', 'NSE', 257801)">FinNifty</div>
-                        <div class="preset-btn" onclick="addPreset('India VIX', 'NSE', 264969)">India VIX</div>
-                        <div class="preset-btn" onclick="addPreset('MidNifty', 'NSE', 288009)">MidNifty</div>
-                        <div class="preset-btn" onclick="addPreset('Sensex', 'BSE', 265)">Sensex</div>
+                <div class="dl-sidebar-footer">
+                    <div style="display:flex; gap:8px;">
+                        <button class="btn btn-success" id="btn-start" style="flex:1; height:34px;" onclick="startDownload()">▶ Start Download</button>
+                        <button class="btn btn-danger" id="btn-stop" style="width:72px; height:34px;" onclick="stopDownload()" disabled>⏹ Stop</button>
+                    </div>
+                    <div style="display:flex; gap:8px;">
+                        <button class="btn btn-neu" style="flex:1;" onclick="openFolder()">📂 kite_data</button>
+                        <button class="btn btn-neu" style="flex:1;" onclick="switchMode('lake')">🗄️ Datalake</button>
                     </div>
                 </div>
-
-                <div class="card">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                        <div class="card-title" style="margin-bottom:0;">Download Queue (<span id="queue-count">0</span>)</div>
-                        <button class="btn btn-neu" style="padding:2px 8px; font-size:10px;" onclick="clearQueue()">Clear</button>
-                    </div>
-                    <div class="queue-box" id="queue-list"></div>
-                </div>
-
-                <div class="card">
-                    <div class="card-title">Download Config</div>
-                    <div class="form-grid">
-                        <span>Interval:</span>
-                        <select id="cfg-interval" onchange="saveCurrentSettings()">
-                            <option value="minute">minute</option>
-                            <option value="3minute">3minute</option>
-                            <option value="5minute">5minute</option>
-                            <option value="15minute">15minute</option>
-                            <option value="60minute">60minute</option>
-                            <option value="day">day</option>
-                        </select>
-                        <span>From:</span><input type="date" id="cfg-from" value="2015-01-01">
-                        <span>To:</span><input type="date" id="cfg-to">
-                        <span>Threads:</span><input type="number" id="cfg-threads" value="5" min="1" max="16" onchange="saveCurrentSettings()">
-                        <span>Delay (s):</span><input type="number" id="cfg-delay" value="0.10" step="0.05" min="0" onchange="saveCurrentSettings()">
-                    </div>
-                    <div style="margin-top:8px; font-size:11px;">
-                        <label><input type="checkbox" id="cfg-merge" checked> Merge all into one CSV</label>
-                    </div>
-                </div>
-
-                <div style="display:flex; gap:8px;">
-                    <button class="btn btn-success" id="btn-start" style="flex:1; height:36px;" onclick="startDownload()">▶ Start Download</button>
-                    <button class="btn btn-danger" id="btn-stop" style="width:70px; height:36px;" onclick="stopDownload()" disabled>⏹ Stop</button>
-                </div>
-                <button class="btn btn-neu" onclick="openFolder()">📂 Open kite_data Folder</button>
             </div>
 
             <div class="dl-browser">
@@ -369,7 +404,16 @@
                 <div class="table-wrap" style="flex:1;">
                     <table>
                         <thead>
-                            <tr><th>Symbol</th><th>Exchange</th><th>Interval</th><th>Status</th><th>Chunks</th><th>Rows</th></tr>
+                            <tr>
+                                <th style="width:110px;">Symbol</th>
+                                <th style="width:65px;">Exchange</th>
+                                <th style="width:75px;">Interval</th>
+                                <th style="width:125px;">Progress</th>
+                                <th>Current Chunk Date & Time</th>
+                                <th style="width:95px;">Status</th>
+                                <th style="width:75px;">Chunks</th>
+                                <th style="width:85px;">Rows</th>
+                            </tr>
                         </thead>
                         <tbody id="status-tbody"></tbody>
                     </table>
@@ -419,20 +463,35 @@
                 </div>
 
                 <div class="tv-bar-group">
+                    <button class="btn btn-neu" style="padding:4px 8px; font-size:11px;" onclick="openGoToModal()" title="Go To Date / Time (Alt+G)">📅 Go To</button>
                     <button class="btn btn-neu" style="padding:4px 8px; font-size:11px;" onclick="quickLivePrompt()">⚡ Live Fetch</button>
                     <span id="bar-count-msg" style="font-size:11px; color:var(--text-dim);">Ready</span>
                 </div>
             </div>
 
-            <!-- Left TradingView Drawing Dock -->
+            <!-- Left TradingView Drawing & Quick Tools Rail -->
             <div class="tv-tools-dock">
-                <div class="tv-tool-btn active" id="tool-cursor" title="Crosshair" onclick="setDrawMode(null, this)">🎯</div>
+                <div class="tv-tool-btn active" id="tool-cursor" title="Crosshair" onclick="setDrawMode(null, this)">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
+                </div>
+                <div class="tv-tool-btn" id="tool-trendline" title="Trendline" onclick="setDrawMode('trendline', this)">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="20" x2="20" y2="4"/><circle cx="4" cy="20" r="2"/><circle cx="20" cy="4" r="2"/></svg>
+                </div>
+                <div class="tv-tool-btn" id="tool-horiz" title="Horizontal Price Line" onclick="setDrawMode('horiz', this)">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><circle cx="12" cy="12" r="2"/></svg>
+                </div>
                 <div class="tv-tool-sep"></div>
-                <div class="tv-tool-btn" id="tool-trendline" title="Trendline" onclick="setDrawMode('trendline', this)">📏</div>
-                <div class="tv-tool-btn" id="tool-horiz" title="Horizontal Price Line" onclick="setDrawMode('horiz', this)">📐</div>
+                <div class="tv-tool-btn" title="Indicators (fx)" onclick="openIndicatorModal()" style="font-weight:900; font-size:12px; color:#60a5fa;">fx</div>
+                <div class="tv-tool-btn" title="Go To Date (Alt+G)" onclick="openGoToModal()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                </div>
                 <div class="tv-tool-sep"></div>
-                <div class="tv-tool-btn" id="tool-clear" title="Clear Drawings" onclick="clearDrawings()">🗑️</div>
-                <div class="tv-tool-btn" id="tool-save" title="Save Drawings" onclick="saveAnalysis()">💾</div>
+                <div class="tv-tool-btn" id="tool-save" title="Save Drawings" onclick="saveAnalysis()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                </div>
+                <div class="tv-tool-btn" id="tool-clear" title="Clear Drawings" onclick="clearDrawings()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+                </div>
             </div>
 
             <!-- Main Canvas Container -->
@@ -473,23 +532,63 @@
                 <div>UTC+5:30 (Kolkata)</div>
             </div>
         </div>
+
+        <!-- 3. Datalake Manager Mode -->
+        <div class="view-panel" id="view-datalake">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+                <div class="dl-kpi-row" style="flex:1;">
+                    <div class="dl-kpi-card"><div class="dl-kpi-label">Datasets</div><div class="dl-kpi-val" id="lake-kpi-ds">0</div></div>
+                    <div class="dl-kpi-card"><div class="dl-kpi-label">Total Bars</div><div class="dl-kpi-val" id="lake-kpi-rows">0</div></div>
+                    <div class="dl-kpi-card"><div class="dl-kpi-label">Parquet Size</div><div class="dl-kpi-val" id="lake-kpi-size">0 MB</div></div>
+                    <div class="dl-kpi-card"><div class="dl-kpi-label">Storage Engine</div><div class="dl-kpi-val" style="font-size:13px; margin-top:6px;">DuckDB + Parquet</div></div>
+                </div>
+                <div style="display:flex; gap:8px;">
+                    <button class="btn btn-neu" onclick="openFolder()">📂 kite_data</button>
+                    <button class="btn btn-neu" onclick="importLegacyDatalake()">📥 Import Legacy</button>
+                    <button class="btn btn-success" onclick="syncDatalakeAll()">🔄 Sync All to Today</button>
+                </div>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Symbol</th><th>Exchange</th><th>Interval</th><th>Date Range</th><th>Rows</th><th>Partitions</th><th>Size</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody id="lake-view-tbody"></tbody>
+                </table>
+            </div>
+            <div id="lake-audit-banner" style="padding:10px 14px; background:var(--sidebar); border:1px solid var(--border); border-radius:6px; font-size:12px; color:var(--text-dim); display:none;"></div>
+        </div>
     </main>
 
     <!-- Symbol Selection Modal -->
     <div class="modal-backdrop" id="symbol-modal">
-        <div class="modal-box" style="width: 520px;">
+        <div class="modal-box" style="width: 580px; max-height: 80vh;">
             <div class="modal-header">
-                <div class="modal-title">Select Symbol or CSV File</div>
+                <div class="modal-title">Select Symbol or Dataset</div>
                 <div class="modal-close" onclick="closeSymbolDialog()">✕</div>
             </div>
-            <div style="padding:14px 16px; display:flex; flex-direction:column; gap:10px;">
-                <label style="font-size:12px; font-weight:700;">Downloaded CSV / Parquet Files:</label>
+            <div style="padding:14px 16px; display:flex; flex-direction:column; gap:10px; overflow:hidden;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <label style="font-size:12px; font-weight:700;">Downloaded Datasets in kite_data:</label>
+                    <button class="btn btn-neu" style="padding:2px 8px; font-size:11px;" onclick="refreshCSVList()">🔄 Refresh</button>
+                </div>
                 <select id="an-file-select" style="background:var(--input-bg); border:1px solid var(--input-border); color:var(--text); padding:8px; border-radius:4px; width:100%;" onchange="loadSelectedCSV(); closeSymbolDialog();">
                     <option value="">(Select a file)</option>
                 </select>
-                <div style="display:flex; justify-content:space-between; margin-top:6px;">
-                    <button class="btn btn-neu" onclick="refreshCSVList()">🔄 Refresh List</button>
-                    <button class="btn btn-success" onclick="closeSymbolDialog()">Done</button>
+                <div class="table-wrap" style="max-height:240px; overflow-y:auto; border:1px solid var(--border); border-radius:4px;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Dataset File</th>
+                                <th style="width:75px;">Size</th>
+                                <th style="width:150px; text-align:right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="modal-file-tbody"></tbody>
+                    </table>
+                </div>
+                <div style="display:flex; justify-content:flex-end; margin-top:4px;">
+                    <button class="btn btn-success" onclick="closeSymbolDialog()">Close</button>
                 </div>
             </div>
         </div>
@@ -499,7 +598,7 @@
     <div class="modal-backdrop" id="indicator-modal">
         <div class="modal-box">
             <div class="modal-header">
-                <div class="modal-title">📈 Technical Indicators (OpenAlgo Suite)</div>
+                <div class="modal-title">📈 Technical Indicators</div>
                 <div class="modal-close" onclick="closeIndicatorModal()">✕</div>
             </div>
             <div class="modal-search">
@@ -535,6 +634,142 @@
                 </ol>
                 <div style="margin-top:16px; text-align:right;">
                     <button class="btn btn-success" onclick="closeTokenHelp()">Got it!</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Datalake Catalog Modal -->
+    <div class="modal-backdrop" id="datalake-modal">
+        <div class="modal-box" style="width: 780px; max-height: 85vh;">
+            <div class="modal-header">
+                <div class="modal-title">🗄️ Local Parquet Datalake Catalog</div>
+                <div class="modal-close" onclick="closeDatalakeModal()">✕</div>
+            </div>
+            <div style="padding:10px 16px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <div id="dl-summary-stats" style="font-size:12px; color:var(--text-dim);">Loading datalake...</div>
+                <div style="display:flex; gap:6px;">
+                    <button class="btn btn-neu" onclick="importLegacyDatalake()">📥 Import Legacy</button>
+                    <button class="btn btn-success" onclick="syncDatalakeAll()">🔄 Sync All to Today</button>
+                </div>
+            </div>
+            <div class="table-wrap" style="margin:10px 16px;">
+                <table>
+                    <thead>
+                        <tr><th>Symbol</th><th>Exch</th><th>Interval</th><th>Date Range</th><th>Rows</th><th>Years</th><th>Size</th><th>Audit</th></tr>
+                    </thead>
+                    <tbody id="datalake-tbody"></tbody>
+                </table>
+            </div>
+            <div id="dl-audit-box" style="margin:0 16px 12px 16px; padding:8px 12px; border:1px solid var(--border); border-radius:4px; font-size:11px; color:var(--text-dim); display:none;"></div>
+        </div>
+    </div>
+
+    <!-- Go To Date Modal -->
+    <div class="modal-backdrop" id="goto-modal">
+        <div class="modal-box" style="width: 380px;">
+            <div class="modal-header">
+                <div class="modal-title">📅 Go To Date & Time</div>
+                <div class="modal-close" onclick="closeGoToModal()">✕</div>
+            </div>
+            <div style="padding:14px 16px; display:flex; flex-direction:column; gap:10px; font-size:12px;">
+                <div id="goto-range-hint" style="font-size:11px; color:var(--text-dim);"></div>
+                <div style="display:flex; gap:8px;">
+                    <input type="date" id="goto-date" style="flex:1; background:var(--input-bg); border:1px solid var(--input-border); border-radius:4px; padding:6px 8px; color:var(--text);">
+                    <input type="time" id="goto-time" value="09:15" style="width:100px; background:var(--input-bg); border:1px solid var(--input-border); border-radius:4px; padding:6px 8px; color:var(--text);">
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button class="btn btn-neu" style="font-size:10px; padding:3px 8px;" onclick="setGoToPreset('earliest')">Earliest</button>
+                    <button class="btn btn-neu" style="font-size:10px; padding:3px 8px;" onclick="setGoToPreset('2020-03-23')">2020-03-23</button>
+                    <button class="btn btn-neu" style="font-size:10px; padding:3px 8px;" onclick="setGoToPreset('2024-06-04')">2024-06-04</button>
+                    <button class="btn btn-neu" style="font-size:10px; padding:3px 8px;" onclick="setGoToPreset('latest')">Latest</button>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+                    <button class="btn btn-neu" onclick="closeGoToModal()">Cancel</button>
+                    <button class="btn btn-primary" onclick="jumpToDate()">Go To Bar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TradingView-Style Hot-Loading Indicator Settings Modal -->
+    <div class="modal-backdrop" id="ind-settings-modal">
+        <div class="modal-box" style="width: 380px;">
+            <div class="modal-header">
+                <div class="modal-title" id="ind-set-title">⚙️ Indicator Settings</div>
+                <div class="modal-close" onclick="closeIndicatorSettings()">✕</div>
+            </div>
+            <div id="ind-set-body" style="padding:14px 16px; display:flex; flex-direction:column; gap:10px; font-size:12px;"></div>
+            <div style="padding:10px 16px; border-top:1px solid var(--border); display:flex; justify-content:space-between;">
+                <button class="btn btn-danger" onclick="removeEditingIndicator()">Remove</button>
+                <div style="display:flex; gap:8px;">
+                    <button class="btn btn-neu" onclick="resetEditingIndicator()">Reset</button>
+                    <button class="btn btn-primary" onclick="closeIndicatorSettings()">Ok</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Fetch Modal (Unified Web & Desktop) -->
+    <div class="modal-backdrop" id="live-fetch-modal">
+        <div class="modal-box" style="width: 380px;">
+            <div class="modal-header">
+                <div class="modal-title">⚡ Quick Live Fetch (Last 5 Days 1m)</div>
+                <div class="modal-close" onclick="closeLiveFetchModal()">✕</div>
+            </div>
+            <div style="padding:14px 16px; display:flex; flex-direction:column; gap:10px; font-size:12px;">
+                <span style="color:var(--text-dim);">Enter Zerodha Instrument Token or Symbol (e.g. <code>256265</code>, <code>RELIANCE</code>, <code>Nifty 50</code>):</span>
+                <input type="text" id="live-fetch-input" value="256265" style="background:var(--input-bg); border:1px solid var(--input-border); border-radius:4px; padding:7px 10px; color:var(--text);" onkeydown="if(event.key==='Enter')executeLiveFetch()">
+                <div style="display:flex; justify-content:flex-end; gap:8px;">
+                    <button class="btn btn-neu" onclick="closeLiveFetchModal()">Cancel</button>
+                    <button class="btn btn-primary" onclick="executeLiveFetch()">Fetch Live</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Exit / Shutdown Confirmation Modal -->
+    <div class="modal-backdrop" id="exit-modal">
+        <div class="modal-box" style="width: 360px;">
+            <div class="modal-header">
+                <div class="modal-title">⏻ Exit DataDowner Pro</div>
+                <div class="modal-close" onclick="closeExitModal()">✕</div>
+            </div>
+            <div style="padding:16px; font-size:12px; color:var(--text-dim); line-height:1.5;">
+                Stop any active downloads and shut down the DataDowner Pro server/app?
+            </div>
+            <div style="padding:10px 16px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:8px;">
+                <button class="btn btn-neu" onclick="closeExitModal()">Cancel</button>
+                <button class="btn btn-danger" onclick="confirmExitApp()">⏻ Shutdown</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Kite Session & Master Contract Modal -->
+    <div class="modal-backdrop" id="auth-modal">
+        <div class="modal-box" style="width: 440px;">
+            <div class="modal-header">
+                <div class="modal-title">🔑 Kite Web Session & Master Contract</div>
+                <div class="modal-close" onclick="closeAuthModal()">✕</div>
+            </div>
+            <div style="padding:16px; display:flex; flex-direction:column; gap:12px;">
+                <div class="auth-field">
+                    <span>Zerodha User ID</span>
+                    <input type="text" id="cfg-uid" placeholder="DT0736" onchange="saveCurrentSettings()" onblur="saveCurrentSettings()">
+                </div>
+                <div class="auth-field">
+                    <span>Kite Web enctoken (F12 → Cookies → enctoken)</span>
+                    <div class="enc-wrapper">
+                        <input type="password" id="cfg-enc" placeholder="Paste Kite enctoken..." onchange="saveCurrentSettings()" onblur="saveCurrentSettings()">
+                        <span class="enc-eye" onclick="togglePassword()">👁</span>
+                    </div>
+                </div>
+                <div style="display:flex; gap:8px; justify-content:space-between; align-items:center; margin-top:4px;">
+                    <button class="btn btn-neu" onclick="closeAuthModal(); showTokenHelp()">❓ How to get enctoken</button>
+                    <div style="display:flex; gap:8px;">
+                        <button class="btn btn-neu" onclick="fetchInstruments(true)">🔄 Refresh Master</button>
+                        <button class="btn btn-primary" id="btn-verify-token" onclick="checkTokenStatus(true)">Verify & Save</button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -613,10 +848,10 @@
                     return await fetch('/api/list-csv-files').then(r => r.json());
                 } catch(e) { return []; }
             },
-            async load_chart_data(filename, tf, chartStyle) {
+            async load_chart_data(filename, tf, chartStyle, targetDate = '') {
                 try {
-                    if (isDesktop()) return await window.pywebview.api.load_chart_data(filename, tf, chartStyle);
-                    return await fetch(`/api/load-chart-data?filename=${encodeURIComponent(filename)}&timeframe=${tf}&chart_style=${chartStyle}`).then(r => r.json());
+                    if (isDesktop()) return await window.pywebview.api.load_chart_data(filename, tf, chartStyle, 5000, targetDate);
+                    return await fetch(`/api/load-chart-data?filename=${encodeURIComponent(filename)}&timeframe=${tf}&chart_style=${chartStyle}&target_date=${encodeURIComponent(targetDate)}`).then(r => r.json());
                 } catch(e) { return { error: String(e) }; }
             },
             async save_analysis(payload) {
@@ -630,60 +865,111 @@
                     if (isDesktop()) return await window.pywebview.api.quick_fetch_chart(payload);
                     return await fetch('/api/quick-fetch-chart', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) }).then(r => r.json());
                 } catch(e) { return { error: String(e) }; }
+            },
+            async get_datalake_summary() {
+                try {
+                    if (isDesktop()) return await window.pywebview.api.get_datalake_summary();
+                    return await fetch('/api/datalake/summary').then(r => r.json());
+                } catch(e) { return { datasets: [], error: String(e) }; }
+            },
+            async import_legacy_to_datalake() {
+                try {
+                    if (isDesktop()) return await window.pywebview.api.import_legacy_to_datalake();
+                    return await fetch('/api/datalake/import-legacy', { method: 'POST' }).then(r => r.json());
+                } catch(e) { return { error: String(e) }; }
+            },
+            async check_datalake_gaps(exchange, symbol, interval) {
+                try {
+                    if (isDesktop()) return await window.pywebview.api.check_datalake_gaps(exchange, symbol, interval);
+                    return await fetch(`/api/datalake/gaps?exchange=${encodeURIComponent(exchange)}&symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}`).then(r => r.json());
+                } catch(e) { return { error: String(e) }; }
+            },
+            async sync_datalake(payload) {
+                try {
+                    if (isDesktop()) return await window.pywebview.api.sync_datalake(payload);
+                    return await fetch('/api/datalake/sync', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) }).then(r => r.json());
+                } catch(e) { return { error: String(e) }; }
+            },
+            async shutdown_app() {
+                try {
+                    if (isDesktop()) return await window.pywebview.api.shutdown_app();
+                    return await fetch('/api/shutdown', { method: 'POST' }).then(r => r.json());
+                } catch(e) { return { status: 'shutting_down' }; }
             }
         };
 
-        // Complete OpenAlgo Indicators Catalog (30+ indicators)
-        const INDICATORS_CATALOG = [
-            // Moving Averages
-            { id: 'sma_20', name: 'SMA 20', cat: 'ma', type: 'overlay', color: '#2962ff', desc: '20-period Simple Moving Average' },
-            { id: 'sma_50', name: 'SMA 50', cat: 'ma', type: 'overlay', color: '#ff9800', desc: '50-period Simple Moving Average' },
-            { id: 'sma_200', name: 'SMA 200', cat: 'ma', type: 'overlay', color: '#9c27b0', desc: '200-period Simple Moving Average' },
-            { id: 'ema_9', name: 'EMA 9', cat: 'ma', type: 'overlay', color: '#00bcd4', desc: '9-period Exponential Moving Average' },
-            { id: 'ema_21', name: 'EMA 21', cat: 'ma', type: 'overlay', color: '#ffeb3b', desc: '21-period Exponential Moving Average' },
-            { id: 'wma_20', name: 'WMA 20', cat: 'ma', type: 'overlay', color: '#089981', desc: '20-period Weighted Moving Average' },
-            { id: 'hma_9', name: 'HMA 9', cat: 'ma', type: 'overlay', color: '#00f2fe', desc: '9-period Hull Moving Average (Ultra low-lag)' },
-            { id: 'hma_21', name: 'HMA 21', cat: 'ma', type: 'overlay', color: '#4facfe', desc: '21-period Hull Moving Average' },
-            { id: 'dema_20', name: 'DEMA 20', cat: 'ma', type: 'overlay', color: '#f23645', desc: '20-period Double Exponential Moving Average' },
-            { id: 'tema_20', name: 'TEMA 20', cat: 'ma', type: 'overlay', color: '#e91e63', desc: '20-period Triple Exponential Moving Average' },
-            { id: 'vwma_20', name: 'VWMA 20', cat: 'ma', type: 'overlay', color: '#8bc34a', desc: '20-period Volume Weighted Moving Average' },
+        // TradingView-Style Parameterized Indicator Templates (Hot-Reloadable)
+        const SRC_OPTS = ['close', 'open', 'high', 'low', 'hl2', 'hlc3', 'ohlc4'];
+        const INDICATOR_TEMPLATES = [
+            { type: 'sma', name: 'Simple Moving Average (SMA)', short: 'SMA', cat: 'ma', color: '#2962ff', desc: 'Customizable SMA with Length & Source',
+              fields: [{k:'period', l:'Length', t:'number', min:1, max:500, def:20}, {k:'source', l:'Source', t:'select', opts:SRC_OPTS, def:'close'}] },
+            { type: 'ema', name: 'Exponential Moving Average (EMA)', short: 'EMA', cat: 'ma', color: '#ffeb3b', desc: 'Customizable EMA with Length & Source',
+              fields: [{k:'period', l:'Length', t:'number', min:1, max:500, def:21}, {k:'source', l:'Source', t:'select', opts:SRC_OPTS, def:'close'}] },
+            { type: 'wma', name: 'Weighted Moving Average (WMA)', short: 'WMA', cat: 'ma', color: '#089981', desc: 'Linear-weighted moving average',
+              fields: [{k:'period', l:'Length', t:'number', min:1, max:500, def:20}, {k:'source', l:'Source', t:'select', opts:SRC_OPTS, def:'close'}] },
+            { type: 'hma', name: 'Hull Moving Average (HMA)', short: 'HMA', cat: 'ma', color: '#00f2fe', desc: 'Ultra low-lag Hull moving average',
+              fields: [{k:'period', l:'Length', t:'number', min:2, max:500, def:21}, {k:'source', l:'Source', t:'select', opts:SRC_OPTS, def:'close'}] },
+            { type: 'dema', name: 'Double EMA (DEMA)', short: 'DEMA', cat: 'ma', color: '#f23645', desc: 'Double Exponential Moving Average',
+              fields: [{k:'period', l:'Length', t:'number', min:1, max:500, def:20}, {k:'source', l:'Source', t:'select', opts:SRC_OPTS, def:'close'}] },
+            { type: 'tema', name: 'Triple EMA (TEMA)', short: 'TEMA', cat: 'ma', color: '#e91e63', desc: 'Triple Exponential Moving Average',
+              fields: [{k:'period', l:'Length', t:'number', min:1, max:500, def:20}, {k:'source', l:'Source', t:'select', opts:SRC_OPTS, def:'close'}] },
+            { type: 'vwma', name: 'Volume Weighted MA (VWMA)', short: 'VWMA', cat: 'ma', color: '#8bc34a', desc: 'Volume-weighted moving average',
+              fields: [{k:'period', l:'Length', t:'number', min:1, max:500, def:20}, {k:'source', l:'Source', t:'select', opts:SRC_OPTS, def:'close'}] },
 
-            // Bands & Channels
-            { id: 'bb', name: 'Bollinger Bands (20, 2)', cat: 'bands', type: 'bb', color: '#787b86', desc: 'Volatility bands with 2 standard deviations' },
-            { id: 'keltner', name: 'Keltner Channels (20, 1.5)', cat: 'bands', type: 'keltner', color: '#00bcd4', desc: 'ATR-based volatility channel envelopes' },
-            { id: 'donchian', name: 'Donchian Channels (20)', cat: 'bands', type: 'donchian', color: '#ab47bc', desc: '20-period highest high and lowest low bands' },
+            { type: 'bb', name: 'Bollinger Bands', short: 'BB', cat: 'bands', color: '#787b86', desc: 'Basis SMA + Upper/Lower StdDev bands',
+              fields: [{k:'period', l:'Length', t:'number', min:2, max:500, def:20}, {k:'mult', l:'StdDev', t:'number', step:0.1, min:0.1, max:10, def:2}, {k:'source', l:'Source', t:'select', opts:SRC_OPTS, def:'close'}] },
+            { type: 'keltner', name: 'Keltner Channels', short: 'KC', cat: 'bands', color: '#00bcd4', desc: 'EMA + ATR volatility envelope',
+              fields: [{k:'period', l:'Length', t:'number', min:2, max:500, def:20}, {k:'mult', l:'Multiplier', t:'number', step:0.1, min:0.1, max:10, def:1.5}] },
+            { type: 'donchian', name: 'Donchian Channels', short: 'DC', cat: 'bands', color: '#ab47bc', desc: 'Highest High / Lowest Low channel',
+              fields: [{k:'period', l:'Length', t:'number', min:2, max:500, def:20}] },
 
-            // Trend
-            { id: 'supertrend', name: 'Supertrend (10, 3)', cat: 'trend', type: 'supertrend', color: '#089981', desc: 'Trend following indicator with dynamic green/red stops' },
-            { id: 'psar', name: 'Parabolic SAR (0.02, 0.2)', cat: 'trend', type: 'psar', color: '#ff9800', desc: 'Parabolic Stop and Reverse price dots' },
-            { id: 'ichimoku', name: 'Ichimoku Cloud (9, 26, 52)', cat: 'trend', type: 'ichimoku', color: '#e91e63', desc: 'Tenkan conversion, Kijun baseline & Senkou spans' },
-            { id: 'adx_14', name: 'ADX / DMI (14)', cat: 'trend', type: 'adx', color: '#ffb74d', desc: 'Average Directional Movement Index with +DI and -DI' },
-            { id: 'aroon_14', name: 'Aroon (14)', cat: 'trend', type: 'aroon', color: '#26a69a', desc: 'Aroon Up, Aroon Down, and Aroon Oscillator' },
+            { type: 'supertrend', name: 'Supertrend', short: 'ST', cat: 'trend', color: '#089981', desc: 'ATR-based trend following stops',
+              fields: [{k:'period', l:'ATR Length', t:'number', min:1, max:200, def:10}, {k:'mult', l:'Factor', t:'number', step:0.1, min:0.1, max:15, def:3}] },
 
-            // Oscillators
-            { id: 'rsi_14', name: 'RSI (14)', cat: 'osc', type: 'rsi', color: '#7e57c2', desc: 'Relative Strength Index (0-100) with 70/30 zones' },
-            { id: 'stoch_rsi', name: 'Stochastic RSI (14, 3)', cat: 'osc', type: 'stoch_rsi', color: '#26c6da', desc: 'Stochastic applied to RSI for turning points' },
-            { id: 'macd', name: 'MACD (12, 26, 9)', cat: 'osc', type: 'macd', color: '#2962ff', desc: 'MACD line, signal line, and green/red histogram' },
-            { id: 'stoch', name: 'Stochastic (14, 3)', cat: 'osc', type: 'stoch', color: '#ec407a', desc: 'Stochastic Oscillator %K and %D lines' },
-            { id: 'williams_r', name: 'Williams %R (14)', cat: 'osc', type: 'williams_r', color: '#ab47bc', desc: 'Williams %R momentum indicator (-100 to 0)' },
-            { id: 'cci_20', name: 'CCI (20)', cat: 'osc', type: 'cci', color: '#ffa726', desc: 'Commodity Channel Index with +100/-100 levels' },
-            { id: 'roc_12', name: 'ROC (12)', cat: 'osc', type: 'roc', color: '#66bb6a', desc: 'Price Rate of Change percentage' },
-            { id: 'ao', name: 'Awesome Oscillator (AO)', cat: 'osc', type: 'ao', color: '#089981', desc: 'Bill Williams Awesome Oscillator 5/34 histogram' },
-            { id: 'mfi_14', name: 'Money Flow Index (MFI 14)', cat: 'osc', type: 'mfi', color: '#ba68c8', desc: 'Volume-weighted RSI momentum indicator' },
+            { type: 'rsi', name: 'Relative Strength Index (RSI)', short: 'RSI', cat: 'osc', color: '#7e57c2', desc: 'Momentum oscillator (0-100) with 70/30 levels',
+              fields: [{k:'period', l:'Length', t:'number', min:2, max:200, def:14}, {k:'source', l:'Source', t:'select', opts:SRC_OPTS, def:'close'}] },
+            { type: 'macd', name: 'MACD', short: 'MACD', cat: 'osc', color: '#2962ff', desc: 'MACD line, Signal line & Histogram',
+              fields: [{k:'fast', l:'Fast Length', t:'number', min:1, max:200, def:12}, {k:'slow', l:'Slow Length', t:'number', min:2, max:300, def:26}, {k:'signal', l:'Signal', t:'number', min:1, max:200, def:9}, {k:'source', l:'Source', t:'select', opts:SRC_OPTS, def:'close'}] },
+            { type: 'stoch', name: 'Stochastic', short: 'Stoch', cat: 'osc', color: '#ec407a', desc: '%K and %D momentum oscillator',
+              fields: [{k:'k', l:'%K Length', t:'number', min:1, max:200, def:14}, {k:'d', l:'%D Smooth', t:'number', min:1, max:100, def:3}] },
+            { type: 'cci', name: 'Commodity Channel Index (CCI)', short: 'CCI', cat: 'osc', color: '#ffa726', desc: 'CCI oscillator with +100/-100 bands',
+              fields: [{k:'period', l:'Length', t:'number', min:2, max:200, def:20}] },
+            { type: 'roc', name: 'Rate of Change (ROC)', short: 'ROC', cat: 'osc', color: '#66bb6a', desc: 'Percentage price change over Length bars',
+              fields: [{k:'period', l:'Length', t:'number', min:1, max:200, def:12}, {k:'source', l:'Source', t:'select', opts:SRC_OPTS, def:'close'}] },
+            { type: 'mfi', name: 'Money Flow Index (MFI)', short: 'MFI', cat: 'osc', color: '#ba68c8', desc: 'Volume-weighted RSI (0-100)',
+              fields: [{k:'period', l:'Length', t:'number', min:2, max:200, def:14}] },
 
-            // Volume & Volatility
-            { id: 'vwap', name: 'VWAP', cat: 'vol', type: 'overlay', color: '#e91e63', desc: 'Volume Weighted Average Price' },
-            { id: 'atr_14', name: 'ATR (14)', cat: 'vol', type: 'pane', color: '#00acc1', desc: 'Average True Range volatility indicator' },
-            { id: 'obv', name: 'OBV (On-Balance Volume)', cat: 'vol', type: 'pane', color: '#42a5f5', desc: 'Cumulative volume indicator measuring buying pressure' },
-            { id: 'vol_sma_20', name: 'Volume SMA (20)', cat: 'vol', type: 'vol_sma', color: '#787b86', desc: '20-period moving average on volume bars' },
-            { id: 'cmf_20', name: 'Chaikin Money Flow (CMF 20)', cat: 'vol', type: 'cmf', color: '#089981', desc: 'Measures institutional accumulation & distribution' },
-
-            // Pivot Points
-            { id: 'pivots', name: 'Classic Pivot Points', cat: 'pivot', type: 'pivots', color: '#fdd835', desc: 'Floor Pivots (PP, R1, S1, R2, S2)' }
+            { type: 'vwap', name: 'VWAP (Session)', short: 'VWAP', cat: 'vol', color: '#e91e63', desc: 'Session Volume Weighted Average Price', fields: [] },
+            { type: 'atr', name: 'Average True Range (ATR)', short: 'ATR', cat: 'vol', color: '#00acc1', desc: 'Volatility indicator in sub-pane',
+              fields: [{k:'period', l:'Length', t:'number', min:1, max:200, def:14}] },
+            { type: 'obv', name: 'On-Balance Volume (OBV)', short: 'OBV', cat: 'vol', color: '#42a5f5', desc: 'Cumulative volume flow', fields: [] },
+            { type: 'cmf', name: 'Chaikin Money Flow (CMF)', short: 'CMF', cat: 'vol', color: '#089981', desc: 'Accumulation/distribution oscillator',
+              fields: [{k:'period', l:'Length', t:'number', min:2, max:200, def:20}] }
         ];
 
-        let activeIndicators = new Set(['sma_20', 'ema_21']);
-        let hiddenIndicators = new Set();
+        function defaultIndicatorInstances() {
+            return [
+                { uid: 'ind_1', type: 'sma', params: { period: 20, source: 'close' }, color: '#2962ff', lineWidth: 1.5, hidden: false },
+                { uid: 'ind_2', type: 'ema', params: { period: 21, source: 'close' }, color: '#ffeb3b', lineWidth: 1.5, hidden: false }
+            ];
+        }
+        function loadSavedIndicators() {
+            try {
+                const raw = localStorage.getItem('dd_active_indicators');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) return parsed;
+                }
+            } catch(e) {}
+            return defaultIndicatorInstances();
+        }
+        function persistIndicators() {
+            try { localStorage.setItem('dd_active_indicators', JSON.stringify(activeIndicators)); } catch(e) {}
+        }
+
+        let activeIndicators = loadSavedIndicators();
+        let editingIndUid = null;
+        let lastComputedIndValues = {};
         let modalCurrentCat = 'all';
         let queue = [];
         let currentTheme = 'dark';
@@ -701,16 +987,28 @@
         async function initApp() {
             if (appInitialized) return;
             appInitialized = true;
+            const pb = document.getElementById('platform-badge');
+            if (pb) pb.innerText = isDesktop() ? 'Desktop (WebView2)' : 'Web (FastAPI)';
 
             document.getElementById('cfg-to').value = new Date().toISOString().split('T')[0];
             try {
                 const cfg = await api.get_settings();
                 if (cfg) {
-                    if (cfg.uid) document.getElementById('cfg-uid').value = cfg.uid;
+                    if (cfg.uid) {
+                        document.getElementById('cfg-uid').value = cfg.uid;
+                        const suid = document.getElementById('session-pill-uid');
+                        if (suid) suid.innerText = cfg.uid;
+                    }
                     if (cfg.enc) document.getElementById('cfg-enc').value = cfg.enc;
                     if (cfg.interval) document.getElementById('cfg-interval').value = cfg.interval;
                     if (cfg.threads) document.getElementById('cfg-threads').value = cfg.threads;
                     if (cfg.delay) document.getElementById('cfg-delay').value = cfg.delay;
+                    if (cfg.incremental !== undefined && document.getElementById('cfg-incremental')) {
+                        document.getElementById('cfg-incremental').checked = Boolean(cfg.incremental);
+                    }
+                    if (cfg.export_csv !== undefined && document.getElementById('cfg-export-csv')) {
+                        document.getElementById('cfg-export-csv').checked = Boolean(cfg.export_csv);
+                    }
                     if (cfg.theme === 'light') toggleTheme();
                 }
             } catch(e) {
@@ -738,13 +1036,36 @@
         });
 
         // ── Auto-save settings ───────────────────────────────────────────────
+        function openAuthModal() {
+            document.getElementById('auth-modal').classList.add('active');
+        }
+        function closeAuthModal() {
+            document.getElementById('auth-modal').classList.remove('active');
+        }
+        function openExitModal() {
+            document.getElementById('exit-modal').classList.add('active');
+        }
+        function closeExitModal() {
+            document.getElementById('exit-modal').classList.remove('active');
+        }
+        async function confirmExitApp() {
+            closeExitModal();
+            await api.shutdown_app();
+            document.body.innerHTML = '<div style="height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#131722;color:#d1d4dc;font-family:sans-serif;gap:10px;"><div style="font-size:22px;font-weight:800;color:#38bdf8;">⏻ DataDowner Pro Stopped</div><div style="font-size:13px;color:#787b86;">Server has been shut down cleanly. You can close this browser tab.</div></div>';
+            try { window.close(); } catch(e) {}
+        }
+
         function saveCurrentSettings() {
             const uid = document.getElementById('cfg-uid').value.trim();
+            const suid = document.getElementById('session-pill-uid');
+            if (suid) suid.innerText = uid || 'Kite Session';
             const enc = document.getElementById('cfg-enc').value.trim();
             const interval = document.getElementById('cfg-interval').value;
-            const threads = parseInt(document.getElementById('cfg-threads').value) || 5;
-            const delay = parseFloat(document.getElementById('cfg-delay').value) || 0.1;
-            api.save_settings({ uid, enc, interval, threads, delay, theme: currentTheme });
+            const threads = parseInt(document.getElementById('cfg-threads').value) || 4;
+            const delay = parseFloat(document.getElementById('cfg-delay').value) || 0.15;
+            const incremental = document.getElementById('cfg-incremental') ? document.getElementById('cfg-incremental').checked : true;
+            const export_csv = document.getElementById('cfg-export-csv') ? document.getElementById('cfg-export-csv').checked : true;
+            api.save_settings({ uid, enc, interval, threads, delay, theme: currentTheme, incremental, export_csv });
         }
 
         async function checkTokenStatus(interactive = false) {
@@ -793,15 +1114,25 @@
 
         // ── Navigation & Theme ───────────────────────────────────────────────
         function switchMode(m) {
+            if (m === 'downloader') m = 'dl';
+            if (m === 'analyze') m = 'an';
+            if (m === 'datalake') m = 'lake';
             document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
             document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
             if (m === 'dl') {
                 document.getElementById('btn-mode-dl').classList.add('active');
                 document.getElementById('view-downloader').classList.add('active');
+            } else if (m === 'lake') {
+                document.getElementById('btn-mode-lake').classList.add('active');
+                document.getElementById('view-datalake').classList.add('active');
+                refreshDatalakeModal();
             } else {
                 document.getElementById('btn-mode-an').classList.add('active');
                 document.getElementById('view-analyze').classList.add('active');
-                if (chart) chart.applyOptions({ width: document.getElementById('chart-container').clientWidth });
+                if (chart) {
+                    const c = document.getElementById('chart-container');
+                    requestAnimationFrame(() => chart.applyOptions({ width: c.clientWidth, height: c.clientHeight }));
+                }
             }
         }
 
@@ -847,79 +1178,170 @@
             el.classList.add('active');
             filterModalIndicators();
         }
+        function formatIndLabel(inst) {
+            const tpl = INDICATOR_TEMPLATES.find(t => t.type === inst.type);
+            const short = tpl ? tpl.short : inst.type.toUpperCase();
+            const vals = Object.entries(inst.params || {}).map(([k, v]) => v);
+            return vals.length ? `${short} (${vals.join(', ')})` : short;
+        }
+
         function filterModalIndicators() {
             const q = (document.getElementById('modal-ind-search').value || '').toLowerCase();
             const list = document.getElementById('modal-ind-list');
             list.innerHTML = '';
 
-            INDICATORS_CATALOG.forEach(ind => {
-                if (modalCurrentCat !== 'all' && ind.cat !== modalCurrentCat) return;
-                if (q && !ind.name.toLowerCase().includes(q) && !ind.desc.toLowerCase().includes(q)) return;
-                const isAdded = activeIndicators.has(ind.id);
+            INDICATOR_TEMPLATES.forEach(tpl => {
+                if (modalCurrentCat !== 'all' && tpl.cat !== modalCurrentCat) return;
+                if (q && !tpl.name.toLowerCase().includes(q) && !tpl.desc.toLowerCase().includes(q)) return;
+                const count = activeIndicators.filter(x => x.type === tpl.type).length;
                 const div = document.createElement('div');
                 div.className = 'modal-item';
                 div.innerHTML = `
                     <div>
                         <div style="font-weight:700; display:flex; align-items:center; gap:8px;">
-                            <span style="display:inline-block; width:10px; height:10px; background:${ind.color}; border-radius:2px;"></span>
-                            ${ind.name}
+                            <span style="display:inline-block; width:10px; height:10px; background:${tpl.color}; border-radius:2px;"></span>
+                            ${tpl.name} ${count > 0 ? `<span style="font-size:10px; color:var(--up);">(${count} active)</span>` : ''}
                         </div>
-                        <div class="modal-item-desc">${ind.desc}</div>
+                        <div class="modal-item-desc">${tpl.desc}</div>
                     </div>
-                    <button class="btn ${isAdded ? 'btn-danger' : 'btn-success'}" style="padding:4px 10px; font-size:11px;" onclick="event.stopPropagation(); toggleIndicator('${ind.id}')">
-                        ${isAdded ? '✕ Remove' : '+ Add'}
+                    <button class="btn btn-success" style="padding:4px 10px; font-size:11px;" onclick="event.stopPropagation(); addIndicatorInstance('${tpl.type}')">
+                        + Add
                     </button>
                 `;
                 list.appendChild(div);
             });
         }
 
-        function toggleIndicator(id) {
-            if (activeIndicators.has(id)) {
-                activeIndicators.delete(id);
-                hiddenIndicators.delete(id);
-                removeIndicatorFromChart(id);
-            } else {
-                activeIndicators.add(id);
-            }
-            document.getElementById('tv-ind-count').innerText = activeIndicators.size;
+        function addIndicatorInstance(type) {
+            const tpl = INDICATOR_TEMPLATES.find(t => t.type === type);
+            if (!tpl) return;
+            const params = {};
+            tpl.fields.forEach(f => { params[f.k] = f.def; });
+            const uid = 'ind_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+            const inst = { uid, type, params, color: tpl.color, lineWidth: 1.5, hidden: false };
+            activeIndicators.push(inst);
+            persistIndicators();
+            document.getElementById('tv-ind-count').innerText = activeIndicators.length;
             filterModalIndicators();
+            updateChartIndicators();
+            updateLegendIndicators();
+            openIndicatorSettings(uid);
+        }
+
+        function removeIndicatorInstance(uid) {
+            activeIndicators = activeIndicators.filter(x => x.uid !== uid);
+            persistIndicators();
+            removeIndicatorFromChart(uid);
+            document.getElementById('tv-ind-count').innerText = activeIndicators.length;
             updateChartIndicators();
             updateLegendIndicators();
         }
 
-        function toggleIndicatorVisibility(id) {
-            if (hiddenIndicators.has(id)) {
-                hiddenIndicators.delete(id);
-            } else {
-                hiddenIndicators.add(id);
-            }
+        function toggleIndicatorVisibility(uid) {
+            const inst = activeIndicators.find(x => x.uid === uid);
+            if (!inst) return;
+            inst.hidden = !inst.hidden;
+            persistIndicators();
             updateChartIndicators();
             updateLegendIndicators();
+        }
+
+        function openIndicatorSettings(uid) {
+            const inst = activeIndicators.find(x => x.uid === uid);
+            if (!inst) return;
+            const tpl = INDICATOR_TEMPLATES.find(t => t.type === inst.type);
+            if (!tpl) return;
+            editingIndUid = uid;
+            document.getElementById('ind-set-title').innerText = `⚙️ ${tpl.name} Settings`;
+            const body = document.getElementById('ind-set-body');
+            let html = '';
+            tpl.fields.forEach(f => {
+                const cur = inst.params[f.k] !== undefined ? inst.params[f.k] : f.def;
+                if (f.t === 'select') {
+                    const opts = f.opts.map(o => `<option value="${o}" ${o === cur ? 'selected' : ''}>${o}</option>`).join('');
+                    html += `<div style="display:flex; justify-content:space-between; align-items:center;"><span>${f.l}:</span><select style="width:140px; background:var(--input-bg); border:1px solid var(--input-border); border-radius:4px; padding:5px; color:var(--text);" onchange="hotUpdateIndicator('${uid}', '${f.k}', this.value, 'str')">${opts}</select></div>`;
+                } else {
+                    const step = f.step || 1;
+                    html += `<div style="display:flex; justify-content:space-between; align-items:center;"><span>${f.l}:</span><input type="number" value="${cur}" min="${f.min || 1}" max="${f.max || 1000}" step="${step}" style="width:140px; background:var(--input-bg); border:1px solid var(--input-border); border-radius:4px; padding:5px; color:var(--text);" oninput="hotUpdateIndicator('${uid}', '${f.k}', this.value, 'num')"></div>`;
+                }
+            });
+            html += `<div style="border-top:1px solid var(--border); padding-top:8px; display:flex; justify-content:space-between; align-items:center;"><span>Color:</span><input type="color" value="${inst.color || tpl.color}" oninput="hotUpdateIndicatorStyle('${uid}', 'color', this.value)"></div>`;
+            html += `<div style="display:flex; justify-content:space-between; align-items:center;"><span>Line Width:</span><input type="number" value="${inst.lineWidth || 1.5}" min="1" max="5" step="0.5" style="width:140px; background:var(--input-bg); border:1px solid var(--input-border); border-radius:4px; padding:5px; color:var(--text);" oninput="hotUpdateIndicatorStyle('${uid}', 'lineWidth', parseFloat(this.value) || 1.5)"></div>`;
+            body.innerHTML = html;
+            document.getElementById('ind-settings-modal').classList.add('active');
+        }
+        function closeIndicatorSettings() {
+            document.getElementById('ind-settings-modal').classList.remove('active');
+            editingIndUid = null;
+        }
+        function hotUpdateIndicator(uid, key, rawVal, kind) {
+            const inst = activeIndicators.find(x => x.uid === uid);
+            if (!inst) return;
+            if (kind === 'num') {
+                const n = parseFloat(rawVal);
+                if (!isFinite(n) || n <= 0) return;
+                inst.params[key] = n;
+            } else {
+                inst.params[key] = rawVal;
+            }
+            persistIndicators();
+            updateChartIndicators();
+            updateLegendIndicators();
+        }
+        function hotUpdateIndicatorStyle(uid, key, val) {
+            const inst = activeIndicators.find(x => x.uid === uid);
+            if (!inst) return;
+            inst[key] = val;
+            persistIndicators();
+            removeIndicatorFromChart(uid);
+            updateChartIndicators();
+            updateLegendIndicators();
+        }
+        function removeEditingIndicator() {
+            if (!editingIndUid) return;
+            const uid = editingIndUid;
+            closeIndicatorSettings();
+            removeIndicatorInstance(uid);
+        }
+        function resetEditingIndicator() {
+            if (!editingIndUid) return;
+            const inst = activeIndicators.find(x => x.uid === editingIndUid);
+            const tpl = inst && INDICATOR_TEMPLATES.find(t => t.type === inst.type);
+            if (!inst || !tpl) return;
+            tpl.fields.forEach(f => { inst.params[f.k] = f.def; });
+            inst.color = tpl.color;
+            inst.lineWidth = 1.5;
+            persistIndicators();
+            removeIndicatorFromChart(inst.uid);
+            updateChartIndicators();
+            updateLegendIndicators();
+            openIndicatorSettings(inst.uid);
         }
 
         function updateLegendIndicators(hoverIndex = null) {
             const container = document.getElementById('leg-indicators');
             container.innerHTML = '';
-            if (!chartDataCache || !chartDataCache.indicators) return;
+            document.getElementById('tv-ind-count').innerText = activeIndicators.length;
+            if (!chartDataCache || !chartDataCache.candles) return;
 
-            const inds = chartDataCache.indicators;
-            const idx = (hoverIndex !== null) ? hoverIndex : (chartDataCache.timestamps.length - 1);
+            const idx = (hoverIndex !== null) ? hoverIndex : (chartDataCache.candles.length - 1);
 
-            activeIndicators.forEach(id => {
-                const ind = INDICATORS_CATALOG.find(x => x.id === id);
-                if (!ind) return;
-                const isHidden = hiddenIndicators.has(id);
-                const val = (inds[id] && inds[id][idx] !== null && inds[id][idx] !== undefined) ? inds[id][idx] : '—';
+            activeIndicators.forEach(inst => {
+                const comp = lastComputedIndValues[inst.uid];
+                let valStr = '—';
+                if (comp && comp.primary && comp.primary[idx] !== null && comp.primary[idx] !== undefined) {
+                    valStr = Number(comp.primary[idx]).toFixed(2);
+                }
 
                 const row = document.createElement('div');
                 row.className = 'tv-ind-row';
                 row.innerHTML = `
-                    <span style="display:inline-block; width:8px; height:8px; background:${ind.color}; border-radius:50%; opacity:${isHidden ? 0.3 : 1};"></span>
-                    <span class="tv-ind-name" style="opacity:${isHidden ? 0.4 : 1};">${ind.name}</span>
-                    <span class="tv-ind-val" style="color:${ind.color}; opacity:${isHidden ? 0.4 : 1};">${val}</span>
-                    <span class="tv-ind-action" title="${isHidden ? 'Show' : 'Hide'}" onclick="toggleIndicatorVisibility('${id}')">${isHidden ? '👁️‍🗨️' : '👁'}</span>
-                    <span class="tv-ind-action" title="Remove" onclick="toggleIndicator('${id}')">&times;</span>
+                    <span style="display:inline-block; width:8px; height:8px; background:${inst.color}; border-radius:50%; opacity:${inst.hidden ? 0.3 : 1};"></span>
+                    <span class="tv-ind-name" style="opacity:${inst.hidden ? 0.4 : 1}; cursor:pointer;" onclick="openIndicatorSettings('${inst.uid}')">${formatIndLabel(inst)}</span>
+                    <span class="tv-ind-val" style="color:${inst.color}; opacity:${inst.hidden ? 0.4 : 1};">${valStr}</span>
+                    <span class="tv-ind-action" title="Settings" onclick="openIndicatorSettings('${inst.uid}')">⚙</span>
+                    <span class="tv-ind-action" title="${inst.hidden ? 'Show' : 'Hide'}" onclick="toggleIndicatorVisibility('${inst.uid}')">${inst.hidden ? '👁️‍🗨️' : '👁'}</span>
+                    <span class="tv-ind-action" title="Remove" onclick="removeIndicatorInstance('${inst.uid}')">&times;</span>
                 `;
                 container.appendChild(row);
             });
@@ -981,6 +1403,94 @@
             addToQueue({ symbol: sym, exchange: exch, token: tok });
         }
 
+        async function addStockBatch(count = 5) {
+            const topStocks = ['RELIANCE', 'TCS', 'HDFCBANK', 'INFY', 'ICICIBANK', 'SBIN', 'BHARTIARTL', 'ITC', 'LT', 'AXISBANK'].slice(0, count);
+            for (const sym of topStocks) {
+                const res = await api.search_instruments(sym, 'NSE', 'EQ', 5);
+                const exact = (res || []).find(x => x.symbol.toUpperCase() === sym);
+                if (exact) addToQueue(exact);
+            }
+        }
+
+        async function openDatalakeModal() {
+            document.getElementById('datalake-modal').classList.add('active');
+            document.getElementById('dl-audit-box').style.display = 'none';
+            await refreshDatalakeModal();
+        }
+        function closeDatalakeModal() {
+            document.getElementById('datalake-modal').classList.remove('active');
+        }
+        async function refreshDatalakeModal() {
+            const data = await api.get_datalake_summary();
+            const stats = document.getElementById('dl-summary-stats');
+            const tbody = document.getElementById('datalake-tbody');
+            const lakeTbody = document.getElementById('lake-view-tbody');
+            if (tbody) tbody.innerHTML = '';
+            if (lakeTbody) lakeTbody.innerHTML = '';
+            if (data.error) {
+                if (stats) stats.innerText = 'Error: ' + data.error;
+                return;
+            }
+            if (stats) stats.innerHTML = `<b>${data.total_datasets || 0}</b> dataset(s) · <b>${(data.total_rows || 0).toLocaleString()}</b> total bars · <b>${data.total_size_mb || 0} MB</b>`;
+            const kDs = document.getElementById('lake-kpi-ds');
+            const kRows = document.getElementById('lake-kpi-rows');
+            const kSize = document.getElementById('lake-kpi-size');
+            if (kDs) kDs.innerText = (data.total_datasets || 0).toLocaleString();
+            if (kRows) kRows.innerText = (data.total_rows || 0).toLocaleString();
+            if (kSize) kSize.innerText = `${data.total_size_mb || 0} MB`;
+
+            for (const ds of (data.datasets || [])) {
+                const rowHtml = `
+                    <td><b>${ds.symbol}</b></td>
+                    <td>${ds.exchange}</td>
+                    <td>${ds.interval}</td>
+                    <td>${(ds.min_date || '').slice(0, 10)} → ${(ds.max_date || '').slice(0, 10)}</td>
+                    <td>${(ds.rows || 0).toLocaleString()}</td>
+                    <td>${(ds.years || []).length} yr(s)</td>
+                    <td>${ds.size_mb} MB</td>
+                    <td style="white-space:nowrap;">
+                        <button class="btn btn-primary" style="padding:2px 8px; font-size:10px; margin-right:4px;" onclick="closeDatalakeModal(); switchMode('an'); loadSpecificFile('${ds.exchange}_${ds.safe_symbol}_${ds.interval}.csv')">📈 Chart</button>
+                        <button class="btn btn-neu" style="padding:2px 8px; font-size:10px;" onclick="auditDatalakeSymbol('${ds.exchange}', '${ds.symbol}', '${ds.interval}')">🔍 Audit</button>
+                    </td>
+                `;
+                if (tbody) {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = rowHtml;
+                    tbody.appendChild(tr);
+                }
+                if (lakeTbody) {
+                    const tr2 = document.createElement('tr');
+                    tr2.innerHTML = rowHtml;
+                    lakeTbody.appendChild(tr2);
+                }
+            }
+        }
+        async function importLegacyDatalake() {
+            const res = await api.import_legacy_to_datalake();
+            if (res.error) return alert('❌ ' + res.error);
+            await refreshDatalakeModal();
+        }
+        async function syncDatalakeAll() {
+            const uid = document.getElementById('cfg-uid').value.trim();
+            const enc = document.getElementById('cfg-enc').value.trim();
+            const res = await api.sync_datalake({ uid, enc });
+            if (res.error) return alert('❌ ' + res.error);
+            closeDatalakeModal();
+            switchMode('downloader');
+        }
+        async function auditDatalakeSymbol(exch, sym, interval) {
+            const box = document.getElementById('dl-audit-box');
+            const banner = document.getElementById('lake-audit-banner');
+            if (box) { box.style.display = 'block'; box.innerText = `Auditing ${exch}:${sym}:${interval}...`; }
+            if (banner) { banner.style.display = 'block'; banner.innerText = `Auditing ${exch}:${sym}:${interval}...`; }
+            const res = await api.check_datalake_gaps(exch, sym, interval);
+            const msg = res.error
+                ? '❌ ' + res.error
+                : `<b>${exch}:${sym} [${interval}]</b> · ${res.total_rows.toLocaleString()} bars (${res.min_date} → ${res.max_date}) · Duplicates: <b>${res.duplicate_timestamps}</b> · Bad OHLC: <b>${res.invalid_ohlc_bars}</b> · Missing weekdays (incl. holidays): <b>${res.missing_weekdays_count}</b>`;
+            if (box) box.innerHTML = msg;
+            if (banner) banner.innerHTML = msg;
+        }
+
         function addToQueue(item) {
             if (queue.some(x => x.symbol === item.symbol && x.exchange === item.exchange)) return;
             queue.push(item);
@@ -1020,11 +1530,13 @@
                 uid: document.getElementById('cfg-uid').value.trim(),
                 enc: document.getElementById('cfg-enc').value.trim(),
                 interval: document.getElementById('cfg-interval').value,
-                from_date: document.getElementById('cfg-from').value,
+                from_date: document.getElementById('cfg-from').value.trim() || '2015-01-01',
                 to_date: document.getElementById('cfg-to').value,
-                threads: parseInt(document.getElementById('cfg-threads').value) || 5,
-                delay: parseFloat(document.getElementById('cfg-delay').value) || 0.1,
-                merge: document.getElementById('cfg-merge').checked
+                threads: parseInt(document.getElementById('cfg-threads').value) || 4,
+                delay: parseFloat(document.getElementById('cfg-delay').value) || 0.15,
+                merge: document.getElementById('cfg-merge').checked,
+                incremental: document.getElementById('cfg-incremental') ? document.getElementById('cfg-incremental').checked : true,
+                export_csv: document.getElementById('cfg-export-csv') ? document.getElementById('cfg-export-csv').checked : true
             };
             const res = await api.start_download(payload);
             if (res.error) {
@@ -1056,11 +1568,26 @@
             tbody.innerHTML = '';
             st.items.forEach(i => {
                 const tr = document.createElement('tr');
+                const itemPct = i.percent !== undefined ? i.percent : (i.total > 0 ? Math.round((i.done / i.total) * 100) : 0);
+                const isAuthErr = i.status && i.status.includes('403');
+                const isDone = i.status === 'Done';
+                const statusColor = isAuthErr ? 'color:var(--down);font-weight:700;' : (isDone ? 'color:var(--up);font-weight:700;' : '');
+                const filename = i.filename || `${i.exchange}_${i.symbol.replace(/ /g, '_').replace(/\//g, '-')}_${i.interval}.csv`;
+
                 tr.innerHTML = `
                     <td style="font-weight:700;">${i.symbol}</td>
                     <td>${i.exchange}</td>
                     <td>${i.interval}</td>
-                    <td style="${i.status.includes('403') ? 'color:var(--down);font-weight:700;' : ''}">${i.status}</td>
+                    <td>
+                        <div style="display:flex; align-items:center; gap:6px;">
+                            <div class="progress-bar-bg" style="flex:1; height:6px; margin:0; background:rgba(255,255,255,0.08); border-radius:3px; overflow:hidden;">
+                                <div class="progress-bar-fill" style="width:${itemPct}%; height:100%; background:${isDone ? 'var(--up)' : 'var(--primary)'}; transition:width 0.2s;"></div>
+                            </div>
+                            <span style="font-size:10px; width:28px; text-align:right;">${itemPct}%</span>
+                        </div>
+                    </td>
+                    <td style="font-size:11px; color:var(--text-dim); font-family:monospace; white-space:nowrap;">${i.current_range || '—'}</td>
+                    <td style="${statusColor}">${i.status}</td>
                     <td>${i.done} / ${i.total}</td>
                     <td>${i.rows ? i.rows.toLocaleString() : '—'}</td>
                 `;
@@ -1100,21 +1627,25 @@
             });
 
             chart.subscribeCrosshairMove(p => {
-                if (!p.time || !chartDataCache) return;
-                const candleData = p.seriesPrices.get(candleSeries) || (lineSeries && p.seriesPrices.get(lineSeries)) || (areaSeries && p.seriesPrices.get(areaSeries));
+                if (!p.time || !chartDataCache || !p.seriesData) return;
+                const activeSeries = candleSeries || lineSeries || areaSeries;
+                if (!activeSeries) return;
+                const candleData = p.seriesData.get(activeSeries);
                 if (!candleData) return;
 
-                const o = candleData.open !== undefined ? candleData.open : candleData;
-                const h = candleData.high !== undefined ? candleData.high : candleData;
-                const l = candleData.low !== undefined ? candleData.low : candleData;
-                const c = candleData.close !== undefined ? candleData.close : candleData;
-                const v = p.seriesPrices.get(volumeSeries) || 0;
+                const o = candleData.open !== undefined ? candleData.open : candleData.value;
+                const h = candleData.high !== undefined ? candleData.high : candleData.value;
+                const l = candleData.low !== undefined ? candleData.low : candleData.value;
+                const c = candleData.close !== undefined ? candleData.close : candleData.value;
+                const volObj = volumeSeries ? p.seriesData.get(volumeSeries) : null;
+                const v = (volObj && volObj.value !== undefined) ? volObj.value : 0;
 
-                document.getElementById('leg-o').innerText = o.toFixed(2);
-                document.getElementById('leg-h').innerText = h.toFixed(2);
-                document.getElementById('leg-l').innerText = l.toFixed(2);
-                document.getElementById('leg-c').innerText = c.toFixed(2);
-                document.getElementById('leg-v').innerText = v.toLocaleString();
+                if (o === undefined || c === undefined) return;
+                document.getElementById('leg-o').innerText = Number(o).toFixed(2);
+                document.getElementById('leg-h').innerText = Number(h).toFixed(2);
+                document.getElementById('leg-l').innerText = Number(l).toFixed(2);
+                document.getElementById('leg-c').innerText = Number(c).toFixed(2);
+                document.getElementById('leg-v').innerText = Number(v).toLocaleString();
 
                 const diff = c - o;
                 const pct = o !== 0 ? ((diff / o) * 100) : 0;
@@ -1122,7 +1653,6 @@
                 chgEl.className = 'tv-legend-change ' + (diff >= 0 ? 'up' : 'down');
                 chgEl.innerText = `${diff >= 0 ? '+' : ''}${diff.toFixed(2)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)`;
 
-                // Update dynamic indicator values in legend
                 const tsIndex = chartDataCache.timestamps.indexOf(p.time);
                 if (tsIndex !== -1) {
                     updateLegendIndicators(tsIndex);
@@ -1147,6 +1677,34 @@
                 opt.value = f.name; opt.innerText = `${f.name} (${f.size})`;
                 sel.appendChild(opt);
             });
+
+            const tbody = document.getElementById('modal-file-tbody');
+            if (tbody) {
+                tbody.innerHTML = '';
+                if (files.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:var(--text-dim); padding:16px;">No CSV files yet in kite_data. Download symbols in the Downloader tab first.</td></tr>';
+                } else {
+                    files.forEach(f => {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td style="font-weight:600; font-family:monospace; font-size:11px;">${f.name}</td>
+                            <td style="color:var(--text-dim); font-size:11px;">${f.size}</td>
+                            <td style="text-align:right; white-space:nowrap;">
+                                <button class="btn btn-primary" style="padding:2px 8px; font-size:10px;" onclick="loadSpecificFile('${f.name}')">📈 Load</button>
+                            </td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                }
+            }
+        }
+
+        async function loadSpecificFile(filename) {
+            closeSymbolDialog();
+            const sel = document.getElementById('an-file-select');
+            sel.value = filename;
+            activeCSV = filename;
+            await loadChartData(filename, currentTF, currentChartStyle);
         }
 
         async function loadSelectedCSV() {
@@ -1165,27 +1723,62 @@
         }
 
         function changeChartStyle(style) {
+            const prevStyle = currentChartStyle;
             currentChartStyle = style;
-            if (activeCSV) loadChartData(activeCSV, currentTF, style);
+            document.getElementById('tv-chart-style').value = style;
+            if (!activeCSV) return;
+            if (style === 'heikin_ashi' || prevStyle === 'heikin_ashi' || !chartDataCache) {
+                loadChartData(activeCSV, currentTF, style);
+            } else {
+                const visRange = chart ? chart.timeScale().getVisibleRange() : null;
+                renderPriceSeries(style, chartDataCache.candles);
+                if (visRange && visRange.from < visRange.to) {
+                    requestAnimationFrame(() => chart.timeScale().setVisibleRange(visRange));
+                }
+            }
         }
 
-        async function loadChartData(filename, tf, style = 'candles') {
+        async function loadChartData(filename, tf, style = 'candles', targetDate = '') {
             const t0 = performance.now();
             document.getElementById('bar-count-msg').innerText = 'Loading...';
-            const data = await api.load_chart_data(filename, tf, style);
-            if (data.error) return alert(data.error);
+            const data = await api.load_chart_data(filename, tf, style, targetDate);
+            if (data.error) {
+                document.getElementById('bar-count-msg').innerText = 'Load failed';
+                return alert(data.error);
+            }
 
             chartDataCache = data;
             activeSymbol = data.symbol;
+            document.getElementById('tv-chart-style').value = style;
             document.getElementById('tv-sym-label').innerText = `${data.symbol} [${tf}]`;
             document.getElementById('leg-sym').innerText = `${data.symbol} · ${tf} · ${filename.split('_')[0]}`;
             const loadMs = Math.round(performance.now() - t0);
-            document.getElementById('bar-count-msg').innerText = `${data.loaded_bars.toLocaleString()} bars (${loadMs}ms)`;
+            const winTxt = (data.window_start && data.window_end) ? ` · ${data.window_start} → ${data.window_end}` : '';
+            document.getElementById('bar-count-msg').innerText = `${data.loaded_bars.toLocaleString()} / ${(data.total_bars || data.loaded_bars).toLocaleString()} bars${winTxt} (${loadMs}ms)`;
 
             // Render according to chosen style
             renderPriceSeries(style, data.candles);
             volumeSeries.setData(data.volumes);
-            chart.timeScale().fitContent();
+            if (data.candles && data.candles.length > 0) {
+                const lastC = data.candles[data.candles.length - 1];
+                const lastV = data.volumes[data.volumes.length - 1];
+                document.getElementById('leg-o').innerText = lastC.open.toFixed(2);
+                document.getElementById('leg-h').innerText = lastC.high.toFixed(2);
+                document.getElementById('leg-l').innerText = lastC.low.toFixed(2);
+                document.getElementById('leg-c').innerText = lastC.close.toFixed(2);
+                document.getElementById('leg-v').innerText = (lastV ? lastV.value : 0).toLocaleString();
+            }
+
+            if (data.goto_ts && data.timestamps && data.timestamps.length > 0) {
+                focusTimestamp(data.goto_ts);
+            } else if (data.timestamps && data.timestamps.length > 180) {
+                const tsArr = data.timestamps;
+                const fromTs = tsArr[tsArr.length - 150];
+                const toTs = tsArr[tsArr.length - 1];
+                requestAnimationFrame(() => chart.timeScale().setVisibleRange({ from: fromTs, to: toTs }));
+            } else {
+                requestAnimationFrame(() => chart.timeScale().fitContent());
+            }
 
             drawings = data.drawings || [];
             renderDrawings();
@@ -1193,6 +1786,75 @@
             updateLegendIndicators();
             document.getElementById('save-status-msg').innerText = drawings.length ? `Loaded ${drawings.length} drawing(s)` : '';
         }
+
+        function focusTimestamp(targetTs) {
+            const tsArr = chartDataCache && chartDataCache.timestamps ? chartDataCache.timestamps : [];
+            if (!tsArr.length) return;
+            let bestIdx = 0;
+            let bestDiff = Infinity;
+            for (let i = 0; i < tsArr.length; i++) {
+                const d = Math.abs(tsArr[i] - targetTs);
+                if (d < bestDiff) { bestDiff = d; bestIdx = i; }
+            }
+            const halfWin = 75;
+            const fromIdx = Math.max(0, bestIdx - halfWin);
+            const toIdx = Math.min(tsArr.length - 1, bestIdx + halfWin);
+            if (fromIdx < toIdx) {
+                const f = tsArr[fromIdx], t = tsArr[toIdx];
+                requestAnimationFrame(() => chart.timeScale().setVisibleRange({ from: f, to: t }));
+            } else {
+                requestAnimationFrame(() => chart.timeScale().fitContent());
+            }
+        }
+
+        function openGoToModal() {
+            if (!activeCSV) return alert('Load a dataset first.');
+            const minD = (chartDataCache && chartDataCache.min_date) ? chartDataCache.min_date : '';
+            const maxD = (chartDataCache && chartDataCache.max_date) ? chartDataCache.max_date : '';
+            document.getElementById('goto-range-hint').innerText = minD && maxD ? `Available range: ${minD} → ${maxD}` : '';
+            const dInput = document.getElementById('goto-date');
+            if (minD) dInput.min = minD;
+            if (maxD) dInput.max = maxD;
+            if (!dInput.value && maxD) dInput.value = maxD;
+            document.getElementById('goto-modal').classList.add('active');
+            dInput.focus();
+        }
+        function closeGoToModal() {
+            document.getElementById('goto-modal').classList.remove('active');
+        }
+        function setGoToPreset(val) {
+            const dInput = document.getElementById('goto-date');
+            if (val === 'earliest' && chartDataCache && chartDataCache.min_date) {
+                dInput.value = chartDataCache.min_date;
+            } else if (val === 'latest' && chartDataCache && chartDataCache.max_date) {
+                dInput.value = chartDataCache.max_date;
+            } else {
+                dInput.value = val;
+            }
+        }
+        async function jumpToDate() {
+            const d = document.getElementById('goto-date').value;
+            const t = document.getElementById('goto-time').value || '09:15';
+            if (!d) return alert('Please pick a date.');
+            closeGoToModal();
+            const isIntra = ['1m', '3m', '5m', '15m', '30m', '1h'].includes(currentTF);
+            const targetStr = isIntra ? `${d} ${t}:00` : d;
+            const isoStr = isIntra ? `${d}T${t}:00+05:30` : `${d}T00:00:00+05:30`;
+            const targetEpoch = Math.floor(new Date(isoStr).getTime() / 1000);
+            const tsArr = chartDataCache && chartDataCache.timestamps ? chartDataCache.timestamps : [];
+            if (isFinite(targetEpoch) && tsArr.length && targetEpoch >= tsArr[0] && targetEpoch <= tsArr[tsArr.length - 1]) {
+                focusTimestamp(targetEpoch);
+                return;
+            }
+            await loadChartData(activeCSV, currentTF, currentChartStyle, targetStr);
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.altKey && (e.key === 'g' || e.key === 'G')) {
+                e.preventDefault();
+                openGoToModal();
+            }
+        });
 
         function renderPriceSeries(style, candles) {
             // Remove alternate series if switching
@@ -1219,9 +1881,17 @@
             }
         }
 
-        async function quickLivePrompt() {
-            const sym = prompt('Enter Zerodha Instrument Token or Symbol (e.g. 256265, RELIANCE, NIFTY 50):', '256265');
+        function quickLivePrompt() {
+            document.getElementById('live-fetch-modal').classList.add('active');
+            document.getElementById('live-fetch-input').focus();
+        }
+        function closeLiveFetchModal() {
+            document.getElementById('live-fetch-modal').classList.remove('active');
+        }
+        async function executeLiveFetch() {
+            const sym = document.getElementById('live-fetch-input').value.trim();
             if (!sym) return;
+            closeLiveFetchModal();
             const uid = document.getElementById('cfg-uid').value.trim();
             const enc = document.getElementById('cfg-enc').value.trim();
             if (!enc) {
@@ -1262,205 +1932,328 @@
             }
         }
 
-        function removeIndicatorFromChart(id) {
-            const prefixes = [
-                id, `${id}_upper`, `${id}_middle`, `${id}_lower`, `${id}_up`, `${id}_dn`,
-                `${id}_line`, `${id}_signal`, `${id}_hist`, `${id}_k`, `${id}_d`,
-                'ichimoku_conversion', 'ichimoku_base', 'ichimoku_span_a', 'ichimoku_span_b',
-                'plus_di', 'minus_di', 'adx_14', 'aroon_up', 'aroon_dn', 'aroon_osc',
-                'pivot_pp', 'pivot_r1', 'pivot_s1', 'pivot_r2', 'pivot_s2'
-            ];
-            prefixes.forEach(k => {
-                if (lineSeriesMap[k]) {
+        function removeIndicatorFromChart(uid) {
+            Object.keys(lineSeriesMap).forEach(k => {
+                if (k === uid || k.startsWith(uid + '_')) {
                     try { chart.removeSeries(lineSeriesMap[k]); } catch(e){}
                     delete lineSeriesMap[k];
                 }
             });
+            delete lastComputedIndValues[uid];
+        }
+
+        // ── Fast Pure-JS Parameterized Indicator Engine ──────────────────────
+        function getSourceArr(candles, src) {
+            return candles.map(c => {
+                if (src === 'open') return c.open;
+                if (src === 'high') return c.high;
+                if (src === 'low') return c.low;
+                if (src === 'hl2') return (c.high + c.low) / 2;
+                if (src === 'hlc3') return (c.high + c.low + c.close) / 3;
+                if (src === 'ohlc4') return (c.open + c.high + c.low + c.close) / 4;
+                return c.close;
+            });
+        }
+        function calcSMA(arr, p) {
+            const n = arr.length, out = new Array(n).fill(null);
+            if (p < 1) return out;
+            let sum = 0, valid = 0;
+            for (let i = 0; i < n; i++) {
+                if (arr[i] !== null && isFinite(arr[i])) { sum += arr[i]; valid++; }
+                if (i >= p) {
+                    const old = arr[i - p];
+                    if (old !== null && isFinite(old)) { sum -= old; valid--; }
+                }
+                if (i >= p - 1 && valid === p) out[i] = sum / p;
+            }
+            return out;
+        }
+        function calcEMA(arr, p) {
+            const n = arr.length, out = new Array(n).fill(null);
+            const k = 2 / (p + 1);
+            let prev = null;
+            for (let i = 0; i < n; i++) {
+                const v = arr[i];
+                if (v === null || !isFinite(v)) continue;
+                prev = (prev === null) ? v : (v * k + prev * (1 - k));
+                out[i] = prev;
+            }
+            return out;
+        }
+        function calcWMA(arr, p) {
+            const n = arr.length, out = new Array(n).fill(null);
+            const denom = (p * (p + 1)) / 2;
+            for (let i = p - 1; i < n; i++) {
+                let s = 0, ok = true;
+                for (let j = 0; j < p; j++) {
+                    const v = arr[i - p + 1 + j];
+                    if (v === null || !isFinite(v)) { ok = false; break; }
+                    s += v * (j + 1);
+                }
+                if (ok) out[i] = s / denom;
+            }
+            return out;
+        }
+        function calcATR(candles, p) {
+            const n = candles.length, tr = new Array(n).fill(0);
+            for (let i = 0; i < n; i++) {
+                const c = candles[i];
+                if (i === 0) tr[i] = c.high - c.low;
+                else {
+                    const pc = candles[i - 1].close;
+                    tr[i] = Math.max(c.high - c.low, Math.abs(c.high - pc), Math.abs(c.low - pc));
+                }
+            }
+            const out = new Array(n).fill(null);
+            let prev = null;
+            for (let i = 0; i < n; i++) {
+                if (i < p - 1) continue;
+                if (i === p - 1) {
+                    let s = 0; for (let j = 0; j < p; j++) s += tr[j];
+                    prev = s / p;
+                } else {
+                    prev = (prev * (p - 1) + tr[i]) / p;
+                }
+                out[i] = prev;
+            }
+            return out;
+        }
+        function computeIndicatorJS(inst, candles, volumes) {
+            const n = candles.length, p = inst.params || {};
+            const type = inst.type;
+            const src = getSourceArr(candles, p.source || 'close');
+            const vols = volumes.map(v => v.value || 0);
+
+            if (type === 'sma') return { primary: calcSMA(src, parseInt(p.period) || 20) };
+            if (type === 'ema') return { primary: calcEMA(src, parseInt(p.period) || 21) };
+            if (type === 'wma') return { primary: calcWMA(src, parseInt(p.period) || 20) };
+            if (type === 'hma') {
+                const len = Math.max(2, parseInt(p.period) || 21);
+                const w1 = calcWMA(src, Math.max(1, Math.floor(len / 2)));
+                const w2 = calcWMA(src, len);
+                const diff = w1.map((v, i) => (v !== null && w2[i] !== null) ? 2 * v - w2[i] : null);
+                return { primary: calcWMA(diff, Math.max(1, Math.round(Math.sqrt(len)))) };
+            }
+            if (type === 'dema') {
+                const len = parseInt(p.period) || 20;
+                const e1 = calcEMA(src, len), e2 = calcEMA(e1, len);
+                return { primary: e1.map((v, i) => (v !== null && e2[i] !== null) ? 2 * v - e2[i] : null) };
+            }
+            if (type === 'tema') {
+                const len = parseInt(p.period) || 20;
+                const e1 = calcEMA(src, len), e2 = calcEMA(e1, len), e3 = calcEMA(e2, len);
+                return { primary: e1.map((v, i) => (v !== null && e2[i] !== null && e3[i] !== null) ? 3 * v - 3 * e2[i] + e3[i] : null) };
+            }
+            if (type === 'vwma') {
+                const len = parseInt(p.period) || 20, out = new Array(n).fill(null);
+                for (let i = len - 1; i < n; i++) {
+                    let pv = 0, vv = 0;
+                    for (let j = 0; j < len; j++) { pv += src[i - j] * vols[i - j]; vv += vols[i - j]; }
+                    out[i] = vv > 0 ? pv / vv : src[i];
+                }
+                return { primary: out };
+            }
+            if (type === 'bb') {
+                const len = parseInt(p.period) || 20, mult = parseFloat(p.mult) || 2;
+                const mid = calcSMA(src, len), up = new Array(n).fill(null), dn = new Array(n).fill(null);
+                for (let i = len - 1; i < n; i++) {
+                    if (mid[i] === null) continue;
+                    let sq = 0;
+                    for (let j = 0; j < len; j++) { const d = src[i - j] - mid[i]; sq += d * d; }
+                    const sd = Math.sqrt(sq / len);
+                    up[i] = mid[i] + mult * sd;
+                    dn[i] = mid[i] - mult * sd;
+                }
+                return { primary: mid, upper: up, middle: mid, lower: dn };
+            }
+            if (type === 'keltner') {
+                const len = parseInt(p.period) || 20, mult = parseFloat(p.mult) || 1.5;
+                const mid = calcEMA(src, len), atr = calcATR(candles, len);
+                const up = mid.map((v, i) => (v !== null && atr[i] !== null) ? v + mult * atr[i] : null);
+                const dn = mid.map((v, i) => (v !== null && atr[i] !== null) ? v - mult * atr[i] : null);
+                return { primary: mid, upper: up, middle: mid, lower: dn };
+            }
+            if (type === 'donchian') {
+                const len = parseInt(p.period) || 20;
+                const up = new Array(n).fill(null), dn = new Array(n).fill(null), mid = new Array(n).fill(null);
+                for (let i = len - 1; i < n; i++) {
+                    let hi = -Infinity, lo = Infinity;
+                    for (let j = 0; j < len; j++) { hi = Math.max(hi, candles[i - j].high); lo = Math.min(lo, candles[i - j].low); }
+                    up[i] = hi; dn[i] = lo; mid[i] = (hi + lo) / 2;
+                }
+                return { primary: mid, upper: up, middle: mid, lower: dn };
+            }
+            if (type === 'supertrend') {
+                const len = parseInt(p.period) || 10, mult = parseFloat(p.mult) || 3;
+                const atr = calcATR(candles, len);
+                const upBand = new Array(n).fill(null), dnBand = new Array(n).fill(null);
+                const stUp = new Array(n).fill(null), stDn = new Array(n).fill(null), pri = new Array(n).fill(null);
+                let dir = 1;
+                for (let i = 0; i < n; i++) {
+                    if (atr[i] === null) continue;
+                    const hl2 = (candles[i].high + candles[i].low) / 2;
+                    let bu = hl2 + mult * atr[i], bl = hl2 - mult * atr[i];
+                    if (i > 0 && upBand[i - 1] !== null) {
+                        bu = (bu < upBand[i - 1] || candles[i - 1].close > upBand[i - 1]) ? bu : upBand[i - 1];
+                        bl = (bl > dnBand[i - 1] || candles[i - 1].close < dnBand[i - 1]) ? bl : dnBand[i - 1];
+                    }
+                    upBand[i] = bu; dnBand[i] = bl;
+                    if (dir === 1 && candles[i].close < bl) dir = -1;
+                    else if (dir === -1 && candles[i].close > bu) dir = 1;
+                    if (dir === 1) { stUp[i] = bl; pri[i] = bl; }
+                    else { stDn[i] = bu; pri[i] = bu; }
+                }
+                return { primary: pri, st_up: stUp, st_dn: stDn };
+            }
+            if (type === 'rsi') {
+                const len = parseInt(p.period) || 14, out = new Array(n).fill(null);
+                let avgG = 0, avgL = 0;
+                for (let i = 1; i < n; i++) {
+                    const ch = src[i] - src[i - 1], g = Math.max(ch, 0), l = Math.max(-ch, 0);
+                    if (i <= len) {
+                        avgG += g / len; avgL += l / len;
+                        if (i === len) out[i] = avgL === 0 ? 100 : 100 - 100 / (1 + avgG / avgL);
+                    } else {
+                        avgG = (avgG * (len - 1) + g) / len;
+                        avgL = (avgL * (len - 1) + l) / len;
+                        out[i] = avgL === 0 ? 100 : 100 - 100 / (1 + avgG / avgL);
+                    }
+                }
+                return { primary: out, pane: 'rsi' };
+            }
+            if (type === 'macd') {
+                const fast = parseInt(p.fast) || 12, slow = parseInt(p.slow) || 26, sig = parseInt(p.signal) || 9;
+                const ef = calcEMA(src, fast), es = calcEMA(src, slow);
+                const line = ef.map((v, i) => (v !== null && es[i] !== null) ? v - es[i] : null);
+                const signal = calcEMA(line, sig);
+                const hist = line.map((v, i) => (v !== null && signal[i] !== null) ? v - signal[i] : null);
+                return { primary: line, line, signal, hist, pane: 'macd' };
+            }
+            if (type === 'stoch') {
+                const kLen = parseInt(p.k) || 14, dLen = parseInt(p.d) || 3;
+                const kArr = new Array(n).fill(null);
+                for (let i = kLen - 1; i < n; i++) {
+                    let hi = -Infinity, lo = Infinity;
+                    for (let j = 0; j < kLen; j++) { hi = Math.max(hi, candles[i - j].high); lo = Math.min(lo, candles[i - j].low); }
+                    kArr[i] = hi === lo ? 50 : ((candles[i].close - lo) / (hi - lo)) * 100;
+                }
+                return { primary: kArr, k: kArr, d: calcSMA(kArr, dLen), pane: 'stoch' };
+            }
+            if (type === 'atr') return { primary: calcATR(candles, parseInt(p.period) || 14), pane: 'sub' };
+            if (type === 'cci') {
+                const len = parseInt(p.period) || 20, tp = candles.map(c => (c.high + c.low + c.close) / 3);
+                const sma = calcSMA(tp, len), out = new Array(n).fill(null);
+                for (let i = len - 1; i < n; i++) {
+                    let md = 0; for (let j = 0; j < len; j++) md += Math.abs(tp[i - j] - sma[i]);
+                    md /= len;
+                    out[i] = md === 0 ? 0 : (tp[i] - sma[i]) / (0.015 * md);
+                }
+                return { primary: out, pane: 'sub' };
+            }
+            if (type === 'roc') {
+                const len = parseInt(p.period) || 12, out = new Array(n).fill(null);
+                for (let i = len; i < n; i++) out[i] = src[i - len] ? ((src[i] - src[i - len]) / src[i - len]) * 100 : null;
+                return { primary: out, pane: 'sub' };
+            }
+            if (type === 'mfi') {
+                const len = parseInt(p.period) || 14, out = new Array(n).fill(null);
+                const tp = candles.map(c => (c.high + c.low + c.close) / 3);
+                for (let i = len; i < n; i++) {
+                    let pos = 0, neg = 0;
+                    for (let j = i - len + 1; j <= i; j++) {
+                        const mf = tp[j] * vols[j];
+                        if (tp[j] >= tp[j - 1]) pos += mf; else neg += mf;
+                    }
+                    out[i] = neg === 0 ? 100 : 100 - 100 / (1 + pos / neg);
+                }
+                return { primary: out, pane: 'sub' };
+            }
+            if (type === 'vwap') {
+                const out = new Array(n).fill(null);
+                let cpv = 0, cv = 0, lastDay = '';
+                for (let i = 0; i < n; i++) {
+                    const day = new Date(candles[i].time * 1000).toISOString().slice(0, 10);
+                    if (day !== lastDay) { cpv = 0; cv = 0; lastDay = day; }
+                    const tp = (candles[i].high + candles[i].low + candles[i].close) / 3;
+                    cpv += tp * vols[i]; cv += vols[i];
+                    out[i] = cv > 0 ? cpv / cv : tp;
+                }
+                return { primary: out };
+            }
+            if (type === 'obv') {
+                const out = new Array(n).fill(0);
+                for (let i = 1; i < n; i++) {
+                    if (candles[i].close > candles[i - 1].close) out[i] = out[i - 1] + vols[i];
+                    else if (candles[i].close < candles[i - 1].close) out[i] = out[i - 1] - vols[i];
+                    else out[i] = out[i - 1];
+                }
+                return { primary: out, pane: 'sub' };
+            }
+            if (type === 'cmf') {
+                const len = parseInt(p.period) || 20, out = new Array(n).fill(null);
+                for (let i = len - 1; i < n; i++) {
+                    let mfv = 0, vv = 0;
+                    for (let j = 0; j < len; j++) {
+                        const c = candles[i - j], rng = c.high - c.low;
+                        const mfm = rng === 0 ? 0 : ((c.close - c.low) - (c.high - c.close)) / rng;
+                        mfv += mfm * vols[i - j]; vv += vols[i - j];
+                    }
+                    out[i] = vv > 0 ? mfv / vv : 0;
+                }
+                return { primary: out, pane: 'sub' };
+            }
+            return { primary: [] };
+        }
+
+        function setLineSeriesPts(key, opts, ts, arr) {
+            if (!lineSeriesMap[key]) lineSeriesMap[key] = chart.addLineSeries(opts);
+            const pts = [];
+            for (let i = 0; i < ts.length; i++) {
+                if (arr[i] !== null && arr[i] !== undefined && isFinite(arr[i])) pts.push({ time: ts[i], value: arr[i] });
+            }
+            lineSeriesMap[key].setData(pts);
         }
 
         function updateChartIndicators() {
-            if (!chartDataCache || !chartDataCache.indicators) return;
-            const inds = chartDataCache.indicators;
-            const ts = chartDataCache.timestamps;
+            if (!chartDataCache || !chartDataCache.candles) return;
+            const candles = chartDataCache.candles, volumes = chartDataCache.volumes || [], ts = chartDataCache.timestamps;
 
-            activeIndicators.forEach(id => {
-                const ind = INDICATORS_CATALOG.find(x => x.id === id);
-                if (!ind) return;
-                const isHidden = hiddenIndicators.has(id);
-
-                if (isHidden) {
-                    removeIndicatorFromChart(id);
+            activeIndicators.forEach(inst => {
+                const uid = inst.uid;
+                if (inst.hidden) {
+                    removeIndicatorFromChart(uid);
                     return;
                 }
+                const comp = computeIndicatorJS(inst, candles, volumes);
+                lastComputedIndValues[uid] = comp;
+                const col = inst.color || '#2962ff', lw = inst.lineWidth || 1.5;
 
-                // 1. Overlays (Moving Averages)
-                if (ind.type === 'overlay') {
-                    if (inds[id]) {
-                        if (!lineSeriesMap[id]) {
-                            lineSeriesMap[id] = chart.addLineSeries({ color: ind.color, lineWidth: 1.5, crosshairMarkerVisible: false });
-                        }
-                        const pts = [];
-                        for (let i = 0; i < ts.length; i++) {
-                            const val = inds[id][i];
-                            if (val !== null && val !== undefined) pts.push({ time: ts[i], value: val });
-                        }
-                        lineSeriesMap[id].setData(pts);
+                if (comp.upper && comp.lower) {
+                    setLineSeriesPts(uid + '_up', { color: col, lineWidth: 1, lineStyle: 2, crosshairMarkerVisible: false }, ts, comp.upper);
+                    setLineSeriesPts(uid + '_mid', { color: '#ff9800', lineWidth: lw, crosshairMarkerVisible: false }, ts, comp.middle);
+                    setLineSeriesPts(uid + '_lo', { color: col, lineWidth: 1, lineStyle: 2, crosshairMarkerVisible: false }, ts, comp.lower);
+                } else if (comp.st_up && comp.st_dn) {
+                    setLineSeriesPts(uid + '_up', { color: '#089981', lineWidth: lw }, ts, comp.st_up);
+                    setLineSeriesPts(uid + '_dn', { color: '#f23645', lineWidth: lw }, ts, comp.st_dn);
+                } else if (comp.pane === 'macd') {
+                    if (!lineSeriesMap[uid + '_hist']) lineSeriesMap[uid + '_hist'] = chart.addHistogramSeries({ priceScaleId: 'sub_' + uid, scaleMargins: { top: 0.8, bottom: 0.02 } });
+                    const hPts = [];
+                    for (let i = 0; i < ts.length; i++) if (comp.hist[i] !== null) hPts.push({ time: ts[i], value: comp.hist[i], color: comp.hist[i] >= 0 ? '#089981' : '#f23645' });
+                    lineSeriesMap[uid + '_hist'].setData(hPts);
+                    setLineSeriesPts(uid + '_line', { color: col, lineWidth: lw, priceScaleId: 'sub_' + uid, scaleMargins: { top: 0.8, bottom: 0.02 } }, ts, comp.line);
+                    setLineSeriesPts(uid + '_sig', { color: '#ff9800', lineWidth: lw, priceScaleId: 'sub_' + uid, scaleMargins: { top: 0.8, bottom: 0.02 } }, ts, comp.signal);
+                } else if (comp.pane === 'stoch') {
+                    setLineSeriesPts(uid + '_k', { color: col, lineWidth: lw, priceScaleId: 'sub_' + uid, scaleMargins: { top: 0.8, bottom: 0.02 } }, ts, comp.k);
+                    setLineSeriesPts(uid + '_d', { color: '#ff9800', lineWidth: lw, priceScaleId: 'sub_' + uid, scaleMargins: { top: 0.8, bottom: 0.02 } }, ts, comp.d);
+                } else if (comp.pane === 'rsi' || comp.pane === 'sub') {
+                    const existed = !!lineSeriesMap[uid];
+                    setLineSeriesPts(uid, { color: col, lineWidth: lw, priceScaleId: 'sub_' + uid, scaleMargins: { top: 0.8, bottom: 0.02 } }, ts, comp.primary);
+                    if (!existed && comp.pane === 'rsi') {
+                        lineSeriesMap[uid].createPriceLine({ price: 70, color: '#f23645', lineWidth: 1, lineStyle: 2, title: '70' });
+                        lineSeriesMap[uid].createPriceLine({ price: 30, color: '#089981', lineWidth: 1, lineStyle: 2, title: '30' });
                     }
-                }
-                // 2. Bollinger Bands
-                else if (id === 'bb') {
-                    ['bb_upper', 'bb_middle', 'bb_lower'].forEach(k => {
-                        if (inds[k]) {
-                            if (!lineSeriesMap[k]) {
-                                lineSeriesMap[k] = chart.addLineSeries({
-                                    color: (k === 'bb_middle' ? '#ff9800' : '#787b86'),
-                                    lineWidth: (k === 'bb_middle' ? 1.5 : 1),
-                                    lineStyle: (k === 'bb_middle' ? 0 : 2)
-                                });
-                            }
-                            const pts = [];
-                            for (let i = 0; i < ts.length; i++) {
-                                const val = inds[k][i];
-                                if (val !== null && val !== undefined) pts.push({ time: ts[i], value: val });
-                            }
-                            lineSeriesMap[k].setData(pts);
-                        }
-                    });
-                }
-                // 3. Supertrend
-                else if (id === 'supertrend') {
-                    ['supertrend_up', 'supertrend_dn'].forEach(k => {
-                        if (inds[k]) {
-                            if (!lineSeriesMap[k]) {
-                                lineSeriesMap[k] = chart.addLineSeries({
-                                    color: (k === 'supertrend_up' ? '#089981' : '#f23645'),
-                                    lineWidth: 1.8
-                                });
-                            }
-                            const pts = [];
-                            for (let i = 0; i < ts.length; i++) {
-                                const val = inds[k][i];
-                                if (val !== null && val !== undefined) pts.push({ time: ts[i], value: val });
-                            }
-                            lineSeriesMap[k].setData(pts);
-                        }
-                    });
-                }
-                // 4. Parabolic SAR
-                else if (id === 'psar') {
-                    if (inds.psar) {
-                        if (!lineSeriesMap['psar']) {
-                            lineSeriesMap['psar'] = chart.addLineSeries({
-                                color: '#ff9800', lineWidth: 1, lineStyle: 2, crosshairMarkerVisible: true
-                            });
-                        }
-                        const pts = [];
-                        for (let i = 0; i < ts.length; i++) {
-                            const val = inds.psar[i];
-                            if (val !== null && val !== undefined) pts.push({ time: ts[i], value: val });
-                        }
-                        lineSeriesMap['psar'].setData(pts);
-                    }
-                }
-                // 5. RSI
-                else if (id === 'rsi_14') {
-                    if (inds.rsi_14) {
-                        if (!lineSeriesMap['rsi_14']) {
-                            lineSeriesMap['rsi_14'] = chart.addLineSeries({
-                                color: '#7e57c2', lineWidth: 1.5,
-                                priceScaleId: 'sub_rsi', scaleMargins: { top: 0.8, bottom: 0.02 }
-                            });
-                            lineSeriesMap['rsi_14'].createPriceLine({ price: 70, color: '#f23645', lineWidth: 1, lineStyle: 2, title: 'OB 70' });
-                            lineSeriesMap['rsi_14'].createPriceLine({ price: 30, color: '#089981', lineWidth: 1, lineStyle: 2, title: 'OS 30' });
-                        }
-                        const pts = [];
-                        for (let i = 0; i < ts.length; i++) {
-                            const val = inds.rsi_14[i];
-                            if (val !== null && val !== undefined) pts.push({ time: ts[i], value: val });
-                        }
-                        lineSeriesMap['rsi_14'].setData(pts);
-                    }
-                }
-                // 6. MACD
-                else if (id === 'macd') {
-                    if (inds.macd_line && inds.macd_signal && inds.macd_hist) {
-                        if (!lineSeriesMap['macd_hist']) {
-                            lineSeriesMap['macd_hist'] = chart.addHistogramSeries({
-                                priceScaleId: 'sub_macd', scaleMargins: { top: 0.8, bottom: 0.02 },
-                            });
-                        }
-                        if (!lineSeriesMap['macd_line']) {
-                            lineSeriesMap['macd_line'] = chart.addLineSeries({
-                                color: '#2962ff', lineWidth: 1.5,
-                                priceScaleId: 'sub_macd', scaleMargins: { top: 0.8, bottom: 0.02 },
-                            });
-                        }
-                        if (!lineSeriesMap['macd_signal']) {
-                            lineSeriesMap['macd_signal'] = chart.addLineSeries({
-                                color: '#ff9800', lineWidth: 1.5,
-                                priceScaleId: 'sub_macd', scaleMargins: { top: 0.8, bottom: 0.02 },
-                            });
-                        }
-                        const histPts = [], linePts = [], sigPts = [];
-                        for (let i = 0; i < ts.length; i++) {
-                            const h = inds.macd_hist[i];
-                            if (h !== null && h !== undefined) {
-                                histPts.push({ time: ts[i], value: h, color: h >= 0 ? '#089981' : '#f23645' });
-                            }
-                            const l = inds.macd_line[i];
-                            if (l !== null && l !== undefined) linePts.push({ time: ts[i], value: l });
-                            const s = inds.macd_signal[i];
-                            if (s !== null && s !== undefined) sigPts.push({ time: ts[i], value: s });
-                        }
-                        lineSeriesMap['macd_hist'].setData(histPts);
-                        lineSeriesMap['macd_line'].setData(linePts);
-                        lineSeriesMap['macd_signal'].setData(sigPts);
-                    }
-                }
-                // 7. Stochastic
-                else if (id === 'stoch') {
-                    if (inds.stoch_k && inds.stoch_d) {
-                        if (!lineSeriesMap['stoch_k']) {
-                            lineSeriesMap['stoch_k'] = chart.addLineSeries({
-                                color: '#2962ff', lineWidth: 1.5,
-                                priceScaleId: 'sub_stoch', scaleMargins: { top: 0.8, bottom: 0.02 }
-                            });
-                            lineSeriesMap['stoch_k'].createPriceLine({ price: 80, color: '#f23645', lineWidth: 1, lineStyle: 2 });
-                            lineSeriesMap['stoch_k'].createPriceLine({ price: 20, color: '#089981', lineWidth: 1, lineStyle: 2 });
-                        }
-                        if (!lineSeriesMap['stoch_d']) {
-                            lineSeriesMap['stoch_d'] = chart.addLineSeries({
-                                color: '#ec407a', lineWidth: 1.5,
-                                priceScaleId: 'sub_stoch', scaleMargins: { top: 0.8, bottom: 0.02 }
-                            });
-                        }
-                        const kPts = [], dPts = [];
-                        for (let i = 0; i < ts.length; i++) {
-                            const k = inds.stoch_k[i];
-                            if (k !== null && k !== undefined) kPts.push({ time: ts[i], value: k });
-                            const d = inds.stoch_d[i];
-                            if (d !== null && d !== undefined) dPts.push({ time: ts[i], value: d });
-                        }
-                        lineSeriesMap['stoch_k'].setData(kPts);
-                        lineSeriesMap['stoch_d'].setData(dPts);
-                    }
-                }
-                // 8. General Sub-Panes (ATR, OBV, CMF, MFI, ROC, AO, Pivots)
-                else {
-                    if (inds[id]) {
-                        if (!lineSeriesMap[id]) {
-                            lineSeriesMap[id] = chart.addLineSeries({
-                                color: ind.color, lineWidth: 1.5,
-                                priceScaleId: 'sub_' + id, scaleMargins: { top: 0.8, bottom: 0.02 }
-                            });
-                        }
-                        const pts = [];
-                        for (let i = 0; i < ts.length; i++) {
-                            const val = inds[id][i];
-                            if (val !== null && val !== undefined) pts.push({ time: ts[i], value: val });
-                        }
-                        lineSeriesMap[id].setData(pts);
-                    }
+                } else {
+                    setLineSeriesPts(uid, { color: col, lineWidth: lw, crosshairMarkerVisible: false }, ts, comp.primary);
                 }
             });
         }

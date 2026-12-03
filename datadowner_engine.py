@@ -1,11 +1,13 @@
 """
 DataDowner Pro Shared Engine & Indicators
 =========================================
-Centralized high-performance computational engine and OpenAlgo TA indicators
+Centralized high-performance computational engine and TA indicators
 shared identically by both Web (FastAPI) and Desktop (WebView2).
+• Zerodha Kite official chunking limits & rate-limiting
+• Real-time progress tracking with exact date & time ranges for 1-minute data
+• Partitioned Parquet Datalake (kite_data/datalake/{EXCH}/{SYM}/{INTERVAL}/{YEAR}.parquet)
 • 100% vectorized numpy & pandas (zero slow python loops)
 • Strict NaN/Inf sanitation (100% compliant with standard JSON, zero serialization errors)
-• Sub-10ms Parquet caching for ultra-fast timeframe sampling
 """
 from __future__ import annotations
 import os, sys, json, time, threading, subprocess
@@ -18,32 +20,51 @@ import numpy as np
 import pandas as pd
 import requests
 
-HERE        = Path(__file__).parent.resolve()
-DATA_DIR    = HERE / "kite_data"
+HERE         = Path(__file__).parent.resolve()
+DATA_DIR     = HERE / "kite_data"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
-CACHE_FILE  = DATA_DIR / "_instruments_cache.csv"
-CONFIG_FILE = HERE / "_settings.json"
-JS_FILE     = HERE / "lightweight-charts.standalone.js"
-HTML_FILE   = HERE / "app_ui.html"
+DATALAKE_DIR = DATA_DIR / "datalake"
+DATALAKE_DIR.mkdir(parents=True, exist_ok=True)
+MANIFEST_FILE = DATALAKE_DIR / "_manifest.json"
 
-BASE_URL    = "https://kite.zerodha.com/oms"
-INST_URL    = "https://api.kite.trade/instruments"
-CACHE_DAYS  = 7
+CACHE_FILE   = DATA_DIR / "_instruments_cache.csv"
+CONFIG_FILE  = HERE / "_settings.json"
+JS_FILE      = HERE / "lightweight-charts.standalone.js"
+HTML_FILE    = HERE / "app_ui.html"
 
+BASE_URL     = "https://kite.zerodha.com/oms"
+INST_URL     = "https://api.kite.trade/instruments"
+CACHE_DAYS   = 7
+
+# Zerodha Kite Official Historical Limits (days per chunk)
 CHUNK_DAYS = {
-    "minute": 60, "3minute": 100, "5minute": 100, "10minute": 100,
-    "15minute": 200, "30minute": 200, "60minute": 400,
-    "day": 2000, "week": 2000, "month": 2000,
+    "minute":   60,
+    "3minute":  100,
+    "5minute":  100,
+    "10minute": 100,
+    "15minute": 200,
+    "30minute": 200,
+    "60minute": 400,
+    "day":      2000,
+    "week":     2000,
+    "month":    2000,
 }
 
 # ── Settings ──────────────────────────────────────────────────────────────────
 def load_settings() -> dict:
     if CONFIG_FILE.exists():
         try:
-            return json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
+            cfg = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
+            cfg.setdefault("incremental", True)
+            cfg.setdefault("export_csv", True)
+            return cfg
         except Exception:
             pass
-    return {"uid": "", "enc": "", "interval": "minute", "threads": 5, "delay": 0.1, "theme": "dark"}
+    return {
+        "uid": "", "enc": "", "interval": "minute", "threads": 4,
+        "delay": 0.15, "theme": "dark",
+        "incremental": True, "export_csv": True,
+    }
 
 def save_settings(cfg: dict) -> dict:
     cur = load_settings()
@@ -51,26 +72,174 @@ def save_settings(cfg: dict) -> dict:
     CONFIG_FILE.write_text(json.dumps(cur, indent=2), encoding="utf-8")
     return {"status": "ok"}
 
+# ── Partitioned Parquet Datalake Engine ───────────────────────────────────────
+_manifest_lock = threading.Lock()
+
+def _safe_sym(sym: str) -> str:
+    return str(sym).strip().replace(" ", "_").replace("/", "-")
+
+def datalake_symbol_dir(exchange: str, symbol: str, interval: str) -> Path:
+    return DATALAKE_DIR / str(exchange).strip().upper() / _safe_sym(symbol) / str(interval).strip()
+
+def _load_manifest() -> dict:
+    if MANIFEST_FILE.exists():
+        try:
+            return json.loads(MANIFEST_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    return {"datasets": {}}
+
+def _save_manifest(manifest: dict):
+    tmp = MANIFEST_FILE.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    os.replace(tmp, MANIFEST_FILE)
+
+def _scan_symbol_dir_stats(sym_dir: Path, exchange: str, symbol: str, interval: str) -> dict | None:
+    if not sym_dir.exists():
+        return None
+    pq_files = sorted(p for p in sym_dir.glob("*.parquet") if p.stem.isdigit())
+    if not pq_files:
+        return None
+    total_rows = 0
+    total_bytes = 0
+    min_dt = None
+    max_dt = None
+    years = []
+    for p in pq_files:
+        total_bytes += p.stat().st_size
+        years.append(int(p.stem))
+        try:
+            col = pd.read_parquet(p, columns=["date"])
+            if not col.empty:
+                total_rows += len(col)
+                cmin = pd.to_datetime(col["date"].min())
+                cmax = pd.to_datetime(col["date"].max())
+                min_dt = cmin if min_dt is None or cmin < min_dt else min_dt
+                max_dt = cmax if max_dt is None or cmax > max_dt else max_dt
+        except Exception:
+            pass
+    if total_rows == 0:
+        return None
+    return {
+        "key": f"{exchange}:{symbol}:{interval}",
+        "exchange": exchange,
+        "symbol": symbol,
+        "safe_symbol": _safe_sym(symbol),
+        "interval": interval,
+        "rows": int(total_rows),
+        "min_date": str(min_dt)[:19] if min_dt is not None else "",
+        "max_date": str(max_dt)[:19] if max_dt is not None else "",
+        "years": years,
+        "size_mb": round(total_bytes / (1024 * 1024), 2),
+        "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+    }
+
+def save_to_datalake(df: pd.DataFrame, exchange: str, symbol: str, interval: str, incremental: bool = True) -> dict:
+    """Persist OHLCV DataFrame into year-partitioned Parquet files under kite_data/datalake/."""
+    if df is None or df.empty:
+        return {}
+    work = df.copy()
+    work["date"] = pd.to_datetime(work["date"])
+    work.drop_duplicates("date", keep="last", inplace=True)
+    work.sort_values("date", inplace=True)
+
+    sym_dir = datalake_symbol_dir(exchange, symbol, interval)
+    sym_dir.mkdir(parents=True, exist_ok=True)
+
+    for yr, ydf in work.groupby(work["date"].dt.year):
+        target = sym_dir / f"{int(yr)}.parquet"
+        if incremental and target.exists():
+            try:
+                old = pd.read_parquet(target)
+                old["date"] = pd.to_datetime(old["date"])
+                merged = pd.concat([old, ydf], ignore_index=True)
+                merged.drop_duplicates("date", keep="last", inplace=True)
+                merged.sort_values("date", inplace=True)
+                merged.reset_index(drop=True, inplace=True)
+                ydf = merged
+            except Exception:
+                pass
+        else:
+            ydf = ydf.reset_index(drop=True)
+        tmp = sym_dir / f"{int(yr)}.parquet.tmp"
+        ydf.to_parquet(tmp, compression="snappy", index=False)
+        os.replace(tmp, target)
+
+    stats = _scan_symbol_dir_stats(sym_dir, exchange, symbol, interval)
+    if stats:
+        with _manifest_lock:
+            manifest = _load_manifest()
+            manifest["datasets"][stats["key"]] = stats
+            _save_manifest(manifest)
+    return stats or {}
+
+def read_from_datalake(exchange: str, symbol: str, interval: str, start_date: str | None = None, end_date: str | None = None) -> pd.DataFrame:
+    """Read year-partitioned Parquet files from the datalake with optional date filtering."""
+    sym_dir = datalake_symbol_dir(exchange, symbol, interval)
+    if not sym_dir.exists():
+        return pd.DataFrame()
+    pq_files = sorted(p for p in sym_dir.glob("*.parquet") if p.stem.isdigit())
+    if not pq_files:
+        return pd.DataFrame()
+
+    start_yr = int(start_date[:4]) if start_date else None
+    end_yr   = int(end_date[:4]) if end_date else None
+    parts = []
+    for p in pq_files:
+        yr = int(p.stem)
+        if start_yr and yr < start_yr:
+            continue
+        if end_yr and yr > end_yr:
+            continue
+        parts.append(pd.read_parquet(p))
+    if not parts:
+        return pd.DataFrame()
+    df = pd.concat(parts, ignore_index=True)
+    df["date"] = pd.to_datetime(df["date"])
+    df.drop_duplicates("date", keep="last", inplace=True)
+    df.sort_values("date", inplace=True)
+    if start_date:
+        s_ts = pd.Timestamp(start_date)
+        if df["date"].dt.tz is not None and s_ts.tzinfo is None:
+            s_ts = s_ts.tz_localize(df["date"].dt.tz)
+        df = df[df["date"] >= s_ts]
+    if end_date:
+        e_ts = pd.Timestamp(end_date) + pd.Timedelta(days=1) - pd.Timedelta(seconds=1)
+        if df["date"].dt.tz is not None and e_ts.tzinfo is None:
+            e_ts = e_ts.tz_localize(df["date"].dt.tz)
+        df = df[df["date"] <= e_ts]
+    return df.reset_index(drop=True)
+
+def get_datalake_coverage(exchange: str, symbol: str, interval: str) -> dict:
+    key = f"{exchange}:{symbol}:{interval}"
+    with _manifest_lock:
+        manifest = _load_manifest()
+        if key in manifest.get("datasets", {}):
+            entry = manifest["datasets"][key]
+            if datalake_symbol_dir(exchange, symbol, interval).exists():
+                return {"exists": True, **entry}
+    stats = _scan_symbol_dir_stats(datalake_symbol_dir(exchange, symbol, interval), exchange, symbol, interval)
+    if stats:
+        return {"exists": True, **stats}
+    return {"exists": False}
+
 # ── JSON Sanitation Helper (Guarantees zero NaN / Inf in JSON serialization) ───
 def clean_series(s) -> list:
     if s is None or len(s) == 0:
         return []
     arr = np.asarray(s, dtype=float)
     mask = np.isnan(arr) | np.isinf(arr)
-    # Convert numpy array to list with None for invalid floats (serializes to JSON null)
     return [None if mask[i] else round(float(arr[i]), 2) for i in range(len(arr))]
 
-# ── Fast Vectorized WMA via NumPy Convolution (100x faster than rolling.apply) ─
+# ── Fast Vectorized WMA via NumPy Convolution ─────────────────────────────────
 def fast_wma(series: pd.Series, period: int) -> pd.Series:
     p = max(1, int(period))
     weights = np.arange(1, p + 1, dtype=float)
-    w_sum = weights.sum()
     vals = series.to_numpy(dtype=float)
     conv = np.convolve(vals, weights[::-1], mode='full')[:len(vals)]
     norm = np.convolve(np.ones(len(vals)), weights[::-1], mode='full')[:len(vals)]
     norm[norm == 0] = 1.0
     res = conv / norm
-    # initial warmup
     if p > 1:
         res[:p-1] = np.nan
     return pd.Series(res, index=series.index)
@@ -150,7 +319,6 @@ def compute_all_indicators(df: pd.DataFrame) -> dict:
     ema20_3 = ema20_2.ewm(span=20, adjust=False).mean()
     inds["tema_20"] = clean_series(3 * ema20 - 3 * ema20_2 + ema20_3)
 
-    # VWMA 20
     vol_sum20 = vol.rolling(20, min_periods=1).sum().replace(0, 1e-9)
     inds["vwma_20"] = clean_series((close * vol).rolling(20, min_periods=1).sum() / vol_sum20)
 
@@ -266,7 +434,7 @@ def compute_all_indicators(df: pd.DataFrame) -> dict:
     # 14. Williams %R (14)
     inds["williams_r"] = clean_series(-100.0 * (high14 - close) / denom_stoch)
 
-    # 15. CCI (20) - Fast Vectorized
+    # 15. CCI (20)
     tp = (high + low + close) / 3.0
     tp_sma20 = tp.rolling(20, min_periods=20).mean()
     tp_mad = (tp - tp_sma20).abs().rolling(20, min_periods=20).mean().replace(0, 1e-9)
@@ -292,7 +460,7 @@ def compute_all_indicators(df: pd.DataFrame) -> dict:
     inds["plus_di"]  = clean_series(plus_di)
     inds["minus_di"] = clean_series(minus_di)
 
-    # 19. Aroon (14) - Fast Vectorized
+    # 19. Aroon (14)
     h_roll = high.rolling(14, min_periods=14).max()
     l_roll = low.rolling(14, min_periods=14).min()
     denom_aroon = (h_roll - l_roll).replace(0, 1e-9)
@@ -345,6 +513,7 @@ class AppAPI:
         self._download_stop = False
         self._progress = {
             "overall_total": 0, "overall_done": 0,
+            "overall_percent": 0,
             "items": {},
         }
         self._logs = []
@@ -463,19 +632,45 @@ class AppAPI:
             })
         return res
 
+    def find_earliest_date(self, token: int | str, interval: str, uid: str, enc: str) -> str:
+        """Binary-search earliest available year on Kite OMS (2010..current year) using daily candles."""
+        headers = {"Authorization": f"enctoken {enc}", "X-Kite-Version": "3", "User-Agent": f"Kite/{uid}" if uid else "Kite"}
+        cur_yr = datetime.today().year
+        lo, hi = 2010, cur_yr
+        earliest_yr = 2015
+        with requests.Session() as sess:
+            while lo <= hi:
+                mid = (lo + hi) // 2
+                url = f"{BASE_URL}/instruments/historical/{token}/day"
+                try:
+                    r = sess.get(url, headers=headers, params={"from": f"{mid}-01-01", "to": f"{mid}-12-31"}, timeout=10)
+                    if r.status_code == 200 and r.json().get("data", {}).get("candles"):
+                        earliest_yr = mid
+                        hi = mid - 1
+                    else:
+                        lo = mid + 1
+                except Exception:
+                    break
+        # Minute data on Kite typically starts from 2015-01-01 (or listing year if later)
+        if interval != "day" and earliest_yr < 2015:
+            earliest_yr = 2015
+        return f"{earliest_yr}-01-01"
+
     def start_download(self, payload: dict) -> dict:
         if self._download_active:
             return {"error": "Download already active"}
 
-        queue    = payload.get("queue", [])
-        uid      = payload.get("uid", "").strip()
-        enc      = payload.get("enc", "").strip()
-        interval = payload.get("interval", "minute")
-        from_d   = payload.get("from_date", "2015-01-01")
-        to_d     = payload.get("to_date", datetime.today().strftime("%Y-%m-%d"))
-        threads  = int(payload.get("threads", 5))
-        delay    = float(payload.get("delay", 0.1))
-        merge    = bool(payload.get("merge", True))
+        queue         = payload.get("queue", [])
+        uid           = payload.get("uid", "").strip()
+        enc           = payload.get("enc", "").strip()
+        interval      = payload.get("interval", "minute")
+        from_d        = payload.get("from_date", "2015-01-01")
+        to_d          = payload.get("to_date", datetime.today().strftime("%Y-%m-%d"))
+        threads       = int(payload.get("threads", 4))
+        delay         = float(payload.get("delay", 0.15))
+        merge         = bool(payload.get("merge", True))
+        incremental   = bool(payload.get("incremental", True))
+        export_csv    = bool(payload.get("export_csv", True))
 
         if not queue:
             return {"error": "Queue is empty"}
@@ -489,70 +684,143 @@ class AppAPI:
             self._log(f"❌ Cannot start download: {err_msg}")
             return {"error": err_msg}
 
-        save_settings({"uid": uid, "enc": enc, "interval": interval, "threads": threads, "delay": delay})
+        save_settings({
+            "uid": uid, "enc": enc, "interval": interval,
+            "threads": threads, "delay": delay,
+            "incremental": incremental, "export_csv": export_csv,
+        })
 
         t = threading.Thread(
             target=self._run_download_thread,
-            args=(queue, uid, enc, interval, from_d, to_d, delay, threads, merge),
+            args=(queue, uid, enc, interval, from_d, to_d, delay, threads, merge, incremental, export_csv),
             daemon=True
         )
         t.start()
         return {"status": "started", "total": len(queue)}
 
-    def _run_download_thread(self, queue, uid, enc, interval, from_d, to_d, delay, threads, merge):
+    def _run_download_thread(self, queue, uid, enc, interval, from_d, to_d, delay, threads, merge, incremental=True, export_csv=True):
         self._download_active = True
         self._download_stop   = False
         self._progress["overall_total"] = len(queue)
         self._progress["overall_done"]  = 0
+        self._progress["overall_percent"] = 0
         self._progress["items"]         = {}
 
-        headers = {"Authorization": f"enctoken {enc}", "X-Kite-Version": "3", "User-Agent": f"Kite/{uid}"}
+        headers = {"Authorization": f"enctoken {enc}", "X-Kite-Version": "3", "User-Agent": f"Kite/{uid}" if uid else "Kite"}
         saved_files = []
+        is_intraday = interval in ["minute", "3minute", "5minute", "10minute", "15minute", "30minute", "60minute"]
+        auth_error = False
 
         for inst in queue:
             sym = inst["symbol"]
             self._progress["items"][sym] = {
                 "symbol": sym, "exchange": inst["exchange"], "interval": interval,
-                "status": "Queued", "done": 0, "total": 0, "rows": 0,
+                "status": "Queued", "done": 0, "total": 0, "percent": 0,
+                "current_range": "Waiting in queue...", "rows": 0,
             }
 
-        self._log(f"Starting download for {len(queue)} instrument(s) [{interval}] from {from_d} to {to_d}")
+        self._log(f"Starting download for {len(queue)} instrument(s) [{interval}] ({from_d} → {to_d}, incremental={incremental})")
+
+        rate_lock = threading.Lock()
+        next_allowed = [0.0]
+        # Reserve slot inside lock, sleep outside lock so worker threads run truly concurrently
+        min_req_interval = max(float(delay), 0.05)
 
         for idx, inst in enumerate(queue):
             if self._download_stop:
-                self._log("⛔ Download stopped.")
+                self._log("⛔ Download stopped by user.")
                 break
             sym = inst["symbol"]
             exch = inst["exchange"]
             tok = inst["token"]
             cd  = CHUNK_DAYS.get(interval, 60)
 
-            # Date chunks
-            s_dt = datetime.strptime(from_d, "%Y-%m-%d")
-            e_dt = datetime.strptime(to_d,   "%Y-%m-%d")
+            eff_from = from_d
+            if str(eff_from).lower() == "auto":
+                eff_from = self.find_earliest_date(tok, interval, uid, enc)
+                self._log(f"🔎 Auto-detected earliest {sym} start: {eff_from}")
+
+            s_dt = datetime.strptime(eff_from, "%Y-%m-%d")
+            e_dt = datetime.strptime(to_d, "%Y-%m-%d")
+
+            # Incremental delta calculation against existing partitioned datalake
+            ranges_to_fetch = []
+            if incremental:
+                cov = get_datalake_coverage(exch, sym, interval)
+                if cov.get("exists") and cov.get("min_date") and cov.get("max_date"):
+                    cov_min = datetime.strptime(cov["min_date"][:10], "%Y-%m-%d")
+                    cov_max = datetime.strptime(cov["max_date"][:10], "%Y-%m-%d")
+                    if s_dt < cov_min:
+                        ranges_to_fetch.append((s_dt, min(cov_min + timedelta(days=1), e_dt)))
+                    if e_dt > cov_max:
+                        ranges_to_fetch.append((max(cov_max - timedelta(days=1), s_dt), e_dt))
+                    if not ranges_to_fetch:
+                        self._log(f"🟢 {sym} ({exch}) already up to date in datalake ({cov['min_date'][:10]} → {cov['max_date'][:10]}, {cov['rows']:,} rows)")
+                        self._progress["items"][sym].update({
+                            "status": "Up to date", "percent": 100, "rows": cov["rows"],
+                            "current_range": f"Synced ({cov['min_date'][:10]} → {cov['max_date'][:10]})"
+                        })
+                        self._progress["overall_done"] = idx + 1
+                        self._progress["overall_percent"] = round(((idx + 1) / len(queue)) * 100)
+                        continue
+                    self._log(f"🔄 Incremental sync for {sym}: existing {cov['min_date'][:10]} → {cov['max_date'][:10]} ({cov['rows']:,} rows)")
+                else:
+                    ranges_to_fetch.append((s_dt, e_dt))
+            else:
+                ranges_to_fetch.append((s_dt, e_dt))
+
+            # Build full-day boundary chunks (00:00:00 -> 23:59:59) so MCX/CDS/NSE are never clipped
             chunks = []
-            while s_dt <= e_dt:
-                chunk_e = min(s_dt + timedelta(days=cd-1), e_dt)
-                chunks.append((s_dt.strftime("%Y-%m-%d"), chunk_e.strftime("%Y-%m-%d")))
-                s_dt += timedelta(days=cd)
+            for r_start, r_end in ranges_to_fetch:
+                cur_s = r_start
+                while cur_s <= r_end:
+                    chunk_e = min(cur_s + timedelta(days=cd - 1), r_end)
+                    if is_intraday:
+                        c_from = f"{cur_s.strftime('%Y-%m-%d')} 00:00:00"
+                        c_to   = f"{chunk_e.strftime('%Y-%m-%d')} 23:59:59"
+                    else:
+                        c_from = cur_s.strftime("%Y-%m-%d")
+                        c_to   = chunk_e.strftime("%Y-%m-%d")
+                    chunks.append((c_from, c_to))
+                    cur_s = chunk_e + timedelta(days=1)
 
             total_chunks = len(chunks)
-            self._progress["items"][sym].update({"status": "Downloading", "total": total_chunks, "done": 0})
-            self._log(f"📥 {sym} ({exch}) · {total_chunks} chunk(s)")
+            first_range = f"{chunks[0][0]} → {chunks[0][1]}" if chunks else "—"
+            self._progress["items"][sym].update({
+                "status": "Downloading", "total": total_chunks, "done": 0, "percent": 0,
+                "current_range": first_range, "rows": 0
+            })
+            self._log(f"📥 {sym} ({exch}) · {total_chunks} chunk(s) @ {cd}d each [{interval}]")
 
             rows = []
             done = 0
-            auth_error = False
+            thread_local = threading.local()
 
-            with ThreadPoolExecutor(max_workers=threads) as pool:
+            def _get_session():
+                if not hasattr(thread_local, "sess"):
+                    thread_local.sess = requests.Session()
+                return thread_local.sess
+
+            with ThreadPoolExecutor(max_workers=max(1, threads)) as pool:
                 def fetch_one(s, e):
                     url = f"{BASE_URL}/instruments/historical/{tok}/{interval}"
                     p = {"from": s, "to": e, "continuous": 0, "oi": 1}
-                    for _ in range(3):
+                    sess = _get_session()
+                    for attempt in range(5):
+                        with rate_lock:
+                            now = time.monotonic()
+                            wait = max(0.0, next_allowed[0] - now)
+                            next_allowed[0] = max(now, next_allowed[0]) + min_req_interval
+                        if wait > 0:
+                            time.sleep(wait)
+
                         try:
-                            r = requests.get(url, headers=headers, params=p, timeout=30)
+                            r = sess.get(url, headers=headers, params=p, timeout=30)
                             if r.status_code == 429:
-                                time.sleep(2)
+                                retry_after = r.headers.get("Retry-After")
+                                sleep_s = float(retry_after) if retry_after and retry_after.replace(".", "", 1).isdigit() else min(10.0, 1.5 * (attempt + 1))
+                                self._log(f"⚠️ Rate limited (HTTP 429) on {sym} — sleeping {sleep_s:.1f}s...")
+                                time.sleep(sleep_s)
                                 continue
                             if r.status_code in (401, 403):
                                 return s, e, "AUTH_ERR"
@@ -561,7 +829,7 @@ class AppAPI:
                             d = r.json()
                             return s, e, (d.get("data", {}).get("candles", []) if d.get("status") == "success" else [])
                         except Exception:
-                            time.sleep(1)
+                            time.sleep(min(4.0, 0.75 * (attempt + 1)))
                     return s, e, []
 
                 futs = {pool.submit(fetch_one, s, e): (s, e) for s, e in chunks}
@@ -575,10 +843,19 @@ class AppAPI:
                         self._download_stop = True
                         pool.shutdown(wait=False, cancel_futures=True)
                         break
+
                     rows.extend(result)
                     done += 1
-                    self._progress["items"][sym]["done"] = done
-                    time.sleep(delay)
+                    pct = round((done / total_chunks) * 100) if total_chunks > 0 else 0
+                    self._progress["items"][sym].update({
+                        "status": "Downloading",
+                        "done": done,
+                        "total": total_chunks,
+                        "percent": pct,
+                        "current_range": f"{s} → {e}",
+                        "rows": len(rows),
+                    })
+                    self._log(f"  [{done:>3}/{total_chunks}] {sym} ({pct}%) · {s} → {e} · +{len(result):,} candles (total {len(rows):,})")
 
             if auth_error:
                 self._progress["items"][sym]["status"] = "Auth Expired (403)"
@@ -586,34 +863,51 @@ class AppAPI:
                 break
 
             if not rows:
-                self._progress["items"][sym]["status"] = "No Data"
-                self._log(f"⚠️ {sym}: No data returned (market holiday, future contract, or inactive token)")
+                self._progress["items"][sym]["status"] = "No New Data" if incremental else "No Data"
+                self._progress["items"][sym]["current_range"] = "No candles returned"
+                self._log(f"⚠️ {sym}: No new data returned for requested range")
+                self._progress["overall_done"] = idx + 1
+                self._progress["overall_percent"] = round(((idx + 1) / len(queue)) * 100)
                 continue
 
             cols = ["date", "open", "high", "low", "close", "volume", "oi"]
-            df = pd.DataFrame(rows, columns=cols[:len(rows[0])])
-            df["date"] = pd.to_datetime(df["date"])
-            df.drop_duplicates("date", inplace=True)
-            df.sort_values("date", inplace=True)
-            df.reset_index(drop=True, inplace=True)
-            df.insert(0, "symbol", sym)
-            df.insert(1, "exchange", exch)
-            df.insert(2, "token", tok)
-            df.insert(3, "interval", interval)
+            new_df = pd.DataFrame(rows, columns=cols[:len(rows[0])])
+            new_df["date"] = pd.to_datetime(new_df["date"])
+            new_df.drop_duplicates("date", inplace=True)
+            new_df.sort_values("date", inplace=True)
+            new_df.reset_index(drop=True, inplace=True)
+            new_df.insert(0, "symbol", sym)
+            new_df.insert(1, "exchange", exch)
+            new_df.insert(2, "token", tok)
+            new_df.insert(3, "interval", interval)
 
-            safe = sym.replace(" ", "_").replace("/", "-")
+            # Persist into year-partitioned Parquet Datalake (merges cleanly when incremental=True)
+            dl_stats = save_to_datalake(new_df, exch, sym, interval, incremental=incremental)
+            full_df = read_from_datalake(exch, sym, interval) if incremental else new_df
+            if full_df.empty:
+                full_df = new_df
+
+            safe = _safe_sym(sym)
             fp = DATA_DIR / f"{exch}_{safe}_{interval}.csv"
-            df.to_csv(fp, index=False)
-            # Immediately write fast parquet cache for instant loading
+            if export_csv:
+                full_df.to_csv(fp, index=False)
+
+            # Immediately cache standard base parquet for instant 10ms loading
+            base_pq = DATA_DIR / f"{exch}_{safe}_{interval}.base.parquet"
             try:
-                df.to_parquet(DATA_DIR / f"{exch}_{safe}_{interval}.base.parquet", compression="snappy")
+                full_df.to_parquet(base_pq, compression="snappy")
             except Exception:
                 pass
 
-            self._progress["items"][sym].update({"status": "Done", "rows": len(df)})
-            saved_files.append(fp)
+            self._progress["items"][sym].update({
+                "status": "Done", "percent": 100, "rows": len(full_df), "filename": fp.name,
+                "current_range": f"Datalake: {dl_stats.get('min_date', '')[:10]} → {dl_stats.get('max_date', '')[:10]} ({len(full_df):,} bars)"
+            })
+            if export_csv:
+                saved_files.append(fp)
             self._progress["overall_done"] = idx + 1
-            self._log(f"💾 Saved {sym}: {len(df):,} rows → kite_data/{fp.name}")
+            self._progress["overall_percent"] = round(((idx + 1) / len(queue)) * 100)
+            self._log(f"💾 Datalake saved {sym}: +{len(new_df):,} new → {len(full_df):,} total bars ({dl_stats.get('size_mb', 0)} MB)")
 
         if merge and len(saved_files) > 1 and not self._download_stop:
             mp = DATA_DIR / f"merged_{interval}_{from_d}_{to_d}.csv"
@@ -622,7 +916,7 @@ class AppAPI:
 
         self._download_active = False
         if not auth_error:
-            self._log(f"✅ Download batch completed. {len(saved_files)} file(s) saved.")
+            self._log(f"✅ Download batch completed. {len(queue)} instrument(s) processed.")
 
     def stop_download(self) -> dict:
         self._download_stop = True
@@ -633,9 +927,158 @@ class AppAPI:
             "active": self._download_active,
             "overall_total": self._progress["overall_total"],
             "overall_done": self._progress["overall_done"],
+            "overall_percent": self._progress.get("overall_percent", 0),
             "items": list(self._progress["items"].values()),
             "logs": self._logs[-40:],
         }
+
+    # ── Datalake Management & Audit APIs ──────────────────────────────────────
+    def import_legacy_to_datalake(self) -> dict:
+        """Ingest existing kite_data/*.base.parquet files into the partitioned datalake."""
+        imported = []
+        for pq in sorted(DATA_DIR.glob("*.base.parquet")):
+            try:
+                df = pd.read_parquet(pq)
+                if df.empty or "date" not in df.columns:
+                    continue
+                exch = str(df["exchange"].iloc[0]) if "exchange" in df.columns else pq.name.split("_")[0]
+                sym  = str(df["symbol"].iloc[0]) if "symbol" in df.columns else pq.stem.replace(".base", "")
+                itv  = str(df["interval"].iloc[0]) if "interval" in df.columns else pq.stem.replace(".base", "").split("_")[-1]
+                cov = get_datalake_coverage(exch, sym, itv)
+                if not cov.get("exists") or cov.get("rows", 0) < len(df):
+                    stats = save_to_datalake(df, exch, sym, itv, incremental=True)
+                    imported.append(stats)
+                    self._log(f"🗄️ Imported legacy dataset into datalake: {exch}:{sym}:{itv} ({len(df):,} rows)")
+            except Exception as e:
+                self._log(f"⚠️ Legacy import skip {pq.name}: {e}")
+        return {"status": "ok", "imported_count": len(imported), "imported": imported}
+
+    def get_datalake_summary(self) -> dict:
+        """Return full catalog of all datasets stored in kite_data/datalake/."""
+        datasets = []
+        total_rows = 0
+        total_size = 0.0
+        if DATALAKE_DIR.exists():
+            for exch_dir in sorted(p for p in DATALAKE_DIR.iterdir() if p.is_dir()):
+                for sym_dir in sorted(p for p in exch_dir.iterdir() if p.is_dir()):
+                    for itv_dir in sorted(p for p in sym_dir.iterdir() if p.is_dir()):
+                        stats = _scan_symbol_dir_stats(itv_dir, exch_dir.name, sym_dir.name, itv_dir.name)
+                        if stats:
+                            # Prefer original symbol name from parquet if available
+                            pq_first = sorted(p for p in itv_dir.glob("*.parquet") if p.stem.isdigit())
+                            if pq_first:
+                                try:
+                                    s_col = pd.read_parquet(pq_first[0], columns=["symbol"])
+                                    if not s_col.empty:
+                                        stats["symbol"] = str(s_col["symbol"].iloc[0])
+                                        stats["key"] = f"{stats['exchange']}:{stats['symbol']}:{stats['interval']}"
+                                except Exception:
+                                    pass
+                            datasets.append(stats)
+                            total_rows += stats["rows"]
+                            total_size += stats["size_mb"]
+        return {
+            "datalake_dir": str(DATALAKE_DIR),
+            "total_datasets": len(datasets),
+            "total_rows": total_rows,
+            "total_size_mb": round(total_size, 2),
+            "datasets": datasets,
+        }
+
+    def check_datalake_gaps(self, exchange: str, symbol: str, interval: str = "minute") -> dict:
+        """Audit a datalake dataset for duplicates, OHLC anomalies, and missing weekdays."""
+        df = read_from_datalake(exchange, symbol, interval)
+        if df.empty:
+            return {"error": f"No datalake data found for {exchange}:{symbol}:{interval}"}
+        dups = int(df["date"].duplicated().sum())
+        invalid_ohlc = int(((df["high"] < df["low"]) | (df["high"] < df["open"]) | (df["high"] < df["close"]) | (df["low"] > df["open"]) | (df["low"] > df["close"])).sum())
+        dates_only = pd.to_datetime(df["date"]).dt.normalize().dt.tz_localize(None).unique()
+        bdays = pd.bdate_range(dates_only.min(), dates_only.max())
+        missing_bdays = sorted(set(bdays.strftime("%Y-%m-%d")) - set(pd.DatetimeIndex(dates_only).strftime("%Y-%m-%d")))
+        per_year = {
+            str(int(yr)): int(len(g))
+            for yr, g in df.groupby(pd.to_datetime(df["date"]).dt.year)
+        }
+        return {
+            "exchange": exchange,
+            "symbol": symbol,
+            "interval": interval,
+            "total_rows": int(len(df)),
+            "min_date": str(df["date"].min())[:19],
+            "max_date": str(df["date"].max())[:19],
+            "duplicate_timestamps": dups,
+            "invalid_ohlc_bars": invalid_ohlc,
+            "missing_weekdays_count": len(missing_bdays),
+            "missing_weekdays_sample": missing_bdays[:15],
+            "per_year_rows": per_year,
+        }
+
+    def query_datalake(self, exchange: str, symbol: str, interval: str = "minute", start_date: str = "", end_date: str = "", limit: int = 5000) -> dict:
+        df = read_from_datalake(exchange, symbol, interval, start_date or None, end_date or None)
+        if df.empty:
+            return {"rows": 0, "data": []}
+        total = len(df)
+        if limit and len(df) > limit:
+            df = df.iloc[-limit:]
+        out = df.copy()
+        out["date"] = out["date"].astype(str)
+        return {"rows": total, "returned": len(out), "data": out.to_dict(orient="records")}
+
+    def sync_datalake(self, payload: dict) -> dict:
+        """Incrementally sync all (or specified) datalake datasets up to today."""
+        if self._download_active:
+            return {"error": "Download already active"}
+        cfg = load_settings()
+        uid = str(payload.get("uid", cfg.get("uid", ""))).strip()
+        enc = str(payload.get("enc", cfg.get("enc", ""))).strip()
+        if not enc:
+            return {"error": "enctoken is required"}
+        summary = self.get_datalake_summary()
+        datasets = summary.get("datasets", [])
+        if not datasets:
+            return {"error": "Datalake is empty. Download at least one symbol first."}
+
+        # Resolve instrument tokens from cache or parquet
+        queue = []
+        target_interval = payload.get("interval", "")
+        for ds in datasets:
+            if target_interval and ds["interval"] != target_interval:
+                continue
+            tok = None
+            pq_files = sorted(p for p in datalake_symbol_dir(ds["exchange"], ds["symbol"], ds["interval"]).glob("*.parquet") if p.stem.isdigit())
+            if pq_files:
+                try:
+                    tcol = pd.read_parquet(pq_files[0], columns=["token"])
+                    if not tcol.empty:
+                        tok = int(tcol["token"].iloc[0])
+                except Exception:
+                    pass
+            if tok is None and self._instruments_df is not None:
+                m = self._instruments_df[(self._instruments_df["tradingsymbol"].str.upper() == ds["symbol"].upper()) & (self._instruments_df["exchange"] == ds["exchange"])]
+                if not m.empty:
+                    tok = int(m.iloc[0]["instrument_token"])
+            if tok is not None:
+                queue.append({"symbol": ds["symbol"], "exchange": ds["exchange"], "token": tok, "_interval": ds["interval"], "_min_date": ds["min_date"][:10]})
+
+        if not queue:
+            return {"error": "Could not resolve instrument tokens for datalake datasets."}
+
+        # Group by interval if mixed, or run first interval
+        itv = queue[0]["_interval"]
+        dl_payload = {
+            "queue": [{"symbol": q["symbol"], "exchange": q["exchange"], "token": q["token"]} for q in queue if q["_interval"] == itv],
+            "uid": uid,
+            "enc": enc,
+            "interval": itv,
+            "from_date": min(q["_min_date"] for q in queue if q["_interval"] == itv),
+            "to_date": datetime.today().strftime("%Y-%m-%d"),
+            "threads": int(payload.get("threads", cfg.get("threads", 4))),
+            "delay": float(payload.get("delay", cfg.get("delay", 0.15))),
+            "merge": False,
+            "incremental": True,
+            "export_csv": bool(payload.get("export_csv", cfg.get("export_csv", True))),
+        }
+        return self.start_download(dl_payload)
 
     def open_data_folder(self) -> dict:
         try:
@@ -649,72 +1092,177 @@ class AppAPI:
             pass
         return {"status": "ok"}
 
+    def shutdown_app(self) -> dict:
+        """Stop active downloads and close Desktop WebView2 windows (or exit process)."""
+        self._download_stop = True
+        def _close():
+            time.sleep(0.2)
+            try:
+                import webview
+                for w in list(getattr(webview, "windows", [])):
+                    try:
+                        w.destroy()
+                    except Exception:
+                        pass
+            except Exception:
+                pass
+            os._exit(0)
+        threading.Thread(target=_close, daemon=True).start()
+        return {"status": "shutting_down"}
+
     def list_csv_files(self) -> list:
-        files = sorted(DATA_DIR.glob("*.csv"))
+        seen = set()
         res = []
-        for f in files:
+        for f in sorted(DATA_DIR.glob("*.csv")):
             if f.name.startswith("_"):
                 continue
+            seen.add(f.stem)
             size_mb = f.stat().st_size / (1024 * 1024)
             mtime = datetime.fromtimestamp(f.stat().st_mtime).strftime("%Y-%m-%d %H:%M")
             res.append({"name": f.name, "path": str(f), "size": f"{size_mb:.1f} MB", "modified": mtime})
+        for pq in sorted(DATA_DIR.glob("*.base.parquet")):
+            stem = pq.name[:-len(".base.parquet")]
+            if stem in seen:
+                continue
+            size_mb = pq.stat().st_size / (1024 * 1024)
+            mtime = datetime.fromtimestamp(pq.stat().st_mtime).strftime("%Y-%m-%d %H:%M")
+            res.append({"name": f"{stem}.csv", "path": str(pq), "size": f"{size_mb:.1f} MB (pq)", "modified": mtime})
         return res
 
-    def load_chart_data(self, filename: str, timeframe: str = "1D", chart_style: str = "candles", max_bars: int = 5000) -> dict:
+    def _resolve_datalake_dir_for_file(self, stem: str) -> tuple[Path | None, str, str]:
+        """Map a filename stem like NSE_RELIANCE_minute to its partitioned datalake dir."""
+        parts = stem.split("_")
+        if len(parts) >= 3:
+            exch = parts[0].upper()
+            itv = parts[-1]
+            sym_safe = "_".join(parts[1:-1])
+            d = DATALAKE_DIR / exch / sym_safe / itv
+            if d.exists():
+                return d, sym_safe.replace("_", " "), itv
+        return None, "", ""
+
+    def load_chart_data(self, filename: str, timeframe: str = "1D", chart_style: str = "candles", max_bars: int = 5000, target_date: str = "") -> dict:
         fp = DATA_DIR / filename
-        if not fp.exists():
+        base_parquet = DATA_DIR / f"{fp.stem}.base.parquet"
+        src_fp = fp if fp.exists() else (base_parquet if base_parquet.exists() else None)
+        dl_dir, dl_sym_guess, _ = self._resolve_datalake_dir_for_file(fp.stem)
+        if src_fp is None and dl_dir is None:
             return {"error": "File not found"}
 
         try:
             cache_key = f"{fp.stem}.cache_{timeframe}.parquet"
             cache_fp = DATA_DIR / cache_key
-            base_parquet = DATA_DIR / f"{fp.stem}.base.parquet"
             res = None
+            total_bars = 0
+            full_min_date = ""
+            full_max_date = ""
+            goto_ts = None
 
-            # 1. Fast path: load resampled parquet cache (takes ~5ms)
-            if cache_fp.exists() and cache_fp.stat().st_mtime >= fp.stat().st_mtime:
-                try:
-                    res = pd.read_parquet(cache_fp)
-                except Exception:
-                    res = None
-
-            # 2. Resample if cache not present
-            if res is None:
-                if timeframe == "1m":
-                    if base_parquet.exists() and base_parquet.stat().st_mtime >= fp.stat().st_mtime:
-                        df = pd.read_parquet(base_parquet)
-                    else:
-                        df = pd.read_csv(fp, usecols=lambda c: c in ["date", "open", "high", "low", "close", "volume", "symbol"])
-                        df["date"] = pd.to_datetime(df["date"])
-                        try:
-                            df.to_parquet(base_parquet, compression="snappy")
-                        except Exception:
-                            pass
-                    res = df
-                else:
-                    if base_parquet.exists() and base_parquet.stat().st_mtime >= fp.stat().st_mtime:
-                        df = pd.read_parquet(base_parquet)
-                    else:
-                        df = pd.read_csv(fp, usecols=lambda c: c in ["date", "open", "high", "low", "close", "volume", "symbol"])
-                        df["date"] = pd.to_datetime(df["date"])
-                        try:
-                            df.to_parquet(base_parquet, compression="snappy")
-                        except Exception:
-                            pass
-                    res = resample_ohlcv(df, timeframe)
+            # Fast DuckDB / Partitioned Parquet path for 1m data (avoids loading 1M+ rows)
+            if timeframe == "1m" and dl_dir is not None:
+                pq_files = sorted(p for p in dl_dir.glob("*.parquet") if p.stem.isdigit())
+                if pq_files:
                     try:
-                        res.to_parquet(cache_fp, compression="snappy")
+                        import duckdb
+                        con = duckdb.connect()
+                        glob_pat = str(dl_dir / "*.parquet")
+                        meta = con.execute("SELECT COUNT(*), MIN(date), MAX(date) FROM read_parquet(?)", [glob_pat]).fetchone()
+                        total_bars = int(meta[0] or 0)
+                        full_min_date = str(meta[1])[:10] if meta[1] is not None else ""
+                        full_max_date = str(meta[2])[:10] if meta[2] is not None else ""
+
+                        if target_date and target_date.strip() and total_bars > 0:
+                            t_yr = int(target_date.strip()[:4])
+                            sel_files = [str(p) for p in pq_files if abs(int(p.stem) - t_yr) <= 1]
+                            if not sel_files:
+                                sel_files = [str(pq_files[0])]
+                            sub_df = con.execute("SELECT date, open, high, low, close, volume, symbol FROM read_parquet(?) ORDER BY date ASC", [sel_files]).df()
+                            res_dates = pd.to_datetime(sub_df["date"])
+                            t_ts = pd.Timestamp(target_date.strip())
+                            if res_dates.dt.tz is not None and t_ts.tzinfo is None:
+                                t_ts = t_ts.tz_localize(res_dates.dt.tz)
+                            elif res_dates.dt.tz is None and t_ts.tzinfo is not None:
+                                t_ts = t_ts.tz_localize(None)
+                            idx = int(res_dates.searchsorted(t_ts, side="left"))
+                            idx = max(0, min(idx, len(sub_df) - 1))
+                            goto_ts = int(pd.to_datetime(sub_df["date"].iloc[idx]).timestamp())
+                            if len(sub_df) > max_bars:
+                                half = max_bars // 2
+                                start_i = max(0, idx - half)
+                                end_i = min(len(sub_df), start_i + max_bars)
+                                if end_i - start_i < max_bars:
+                                    start_i = max(0, end_i - max_bars)
+                                res = sub_df.iloc[start_i:end_i].reset_index(drop=True)
+                            else:
+                                res = sub_df
+                        else:
+                            # Load only the last 1-2 year partitions for instant latest 5,000 bars
+                            sel_files = [str(p) for p in pq_files[-2:]]
+                            res = con.execute(
+                                "SELECT date, open, high, low, close, volume, symbol FROM read_parquet(?) ORDER BY date DESC LIMIT ?",
+                                [sel_files, max_bars]
+                            ).df().iloc[::-1].reset_index(drop=True)
+                        con.close()
                     except Exception:
-                        pass
+                        res = None
 
-            # Fast Slicing (keeps latest bars for maximum interactive rendering speed)
-            total_bars = len(res)
-            if len(res) > max_bars:
-                res = res.iloc[-max_bars:].reset_index(drop=True)
+            # Standard Parquet cache path for resampled timeframes (or fallback)
+            if res is None:
+                if cache_fp.exists() and src_fp is not None and cache_fp.stat().st_mtime >= src_fp.stat().st_mtime:
+                    try:
+                        res = pd.read_parquet(cache_fp)
+                    except Exception:
+                        res = None
 
-            sym = res["symbol"].iloc[0] if "symbol" in res.columns else fp.stem.split("_")[1] if "_" in fp.stem else fp.stem
+                if res is None:
+                    if base_parquet.exists() and (not fp.exists() or base_parquet.stat().st_mtime >= fp.stat().st_mtime):
+                        df = pd.read_parquet(base_parquet)
+                    elif fp.exists():
+                        df = pd.read_csv(fp, usecols=lambda c: c in ["date", "open", "high", "low", "close", "volume", "symbol"])
+                        df["date"] = pd.to_datetime(df["date"])
+                        try:
+                            df.to_parquet(base_parquet, compression="snappy")
+                        except Exception:
+                            pass
+                    else:
+                        df = pd.concat([pd.read_parquet(p) for p in sorted(dl_dir.glob("*.parquet")) if p.stem.isdigit()], ignore_index=True)
+                    if timeframe == "1m":
+                        res = df
+                    else:
+                        res = resample_ohlcv(df, timeframe)
+                        try:
+                            res.to_parquet(cache_fp, compression="snappy")
+                        except Exception:
+                            pass
 
-            # Optional Heikin Ashi transformation
+                total_bars = len(res)
+                full_min_date = str(res["date"].iloc[0])[:10] if total_bars > 0 else ""
+                full_max_date = str(res["date"].iloc[-1])[:10] if total_bars > 0 else ""
+
+                if target_date and target_date.strip() and total_bars > 0:
+                    res_dates = pd.to_datetime(res["date"])
+                    t_ts = pd.Timestamp(target_date.strip())
+                    if res_dates.dt.tz is not None and t_ts.tzinfo is None:
+                        t_ts = t_ts.tz_localize(res_dates.dt.tz)
+                    elif res_dates.dt.tz is None and t_ts.tzinfo is not None:
+                        t_ts = t_ts.tz_localize(None)
+                    idx = int(res_dates.searchsorted(t_ts, side="left"))
+                    idx = max(0, min(idx, total_bars - 1))
+                    goto_ts = int(pd.to_datetime(res["date"].iloc[idx]).timestamp())
+                    if total_bars > max_bars:
+                        half = max_bars // 2
+                        start_i = max(0, idx - half)
+                        end_i = min(total_bars, start_i + max_bars)
+                        if end_i - start_i < max_bars:
+                            start_i = max(0, end_i - max_bars)
+                        res = res.iloc[start_i:end_i].reset_index(drop=True)
+                elif len(res) > max_bars:
+                    res = res.iloc[-max_bars:].reset_index(drop=True)
+
+            sym = str(res["symbol"].iloc[0]) if ("symbol" in res.columns and len(res) > 0) else (dl_sym_guess or fp.stem)
+            window_start = str(res["date"].iloc[0])[:16] if len(res) > 0 else ""
+            window_end = str(res["date"].iloc[-1])[:16] if len(res) > 0 else ""
+
             plot_df = res
             if chart_style == "heikin_ashi":
                 plot_df = compute_heikin_ashi(res)
@@ -730,9 +1278,6 @@ class AppAPI:
                 volumes.append({"time": ts, "value": v, "color": "rgba(8, 153, 129, 0.5)" if c >= o else "rgba(242, 54, 69, 0.5)"})
                 timestamps.append(ts)
 
-            # Technical Analysis Indicators (100% Vectorized and NaN-sanitized)
-            inds = compute_all_indicators(res)
-
             # Saved Analysis Drawings
             analysis_fp = DATA_DIR / f"analysis_{sym}.json"
             drawings = []
@@ -745,8 +1290,10 @@ class AppAPI:
             return {
                 "symbol": sym, "timeframe": timeframe, "chart_style": chart_style,
                 "total_bars": total_bars, "loaded_bars": len(res),
+                "min_date": full_min_date, "max_date": full_max_date, "goto_ts": goto_ts,
+                "window_start": window_start, "window_end": window_end,
                 "candles": candles, "volumes": volumes, "timestamps": timestamps,
-                "indicators": inds, "drawings": drawings,
+                "indicators": {}, "drawings": drawings,
             }
         except Exception as e:
             return {"error": str(e)}
@@ -785,8 +1332,8 @@ class AppAPI:
 
         headers = {"Authorization": f"enctoken {enc}", "X-Kite-Version": "3", "User-Agent": f"Kite/{uid}"}
         today = datetime.today()
-        from_d = (today - timedelta(days=5)).strftime("%Y-%m-%d")
-        to_d = today.strftime("%Y-%m-%d")
+        from_d = (today - timedelta(days=5)).strftime("%Y-%m-%d 09:00:00")
+        to_d   = today.strftime("%Y-%m-%d 15:30:00")
 
         url = f"{BASE_URL}/instruments/historical/{tok}/minute"
         params = {"from": from_d, "to": to_d, "continuous": 0, "oi": 1}

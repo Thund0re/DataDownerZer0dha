@@ -5,7 +5,7 @@ DataDowner Pro Web  —  Fast High-Performance Kite Downloader & Technical Analy
 • UI    : Responsive CSS Grid & Flexbox layout with Dark / Light Theme
 • Chart : TradingView Lightweight Charts (60 FPS canvas, pan, zoom, crosshair)
 • Data  : Auto-timeframe resampler (1m -> 5m, 15m, 1h, 1D, 1W, 1M)
-• TA    : Full OpenAlgo Indicator Catalog (30+ indicators across MA, Oscillators, Bands, Trend, Vol)
+• TA    : Full Technical Indicator Catalog (30+ indicators across MA, Oscillators, Bands, Trend, Vol)
 • Tools : Interactive Trendlines & Horizontal lines with persistent JSON saving
 """
 from __future__ import annotations
@@ -83,8 +83,8 @@ async def list_csv_files():
     return JSONResponse(api.list_csv_files())
 
 @app.get("/api/load-chart-data")
-async def load_chart_data(filename: str, timeframe: str = "1D", chart_style: str = "candles"):
-    return JSONResponse(api.load_chart_data(filename, timeframe, chart_style))
+async def load_chart_data(filename: str, timeframe: str = "1D", chart_style: str = "candles", target_date: str = ""):
+    return JSONResponse(api.load_chart_data(filename, timeframe, chart_style, target_date=target_date))
 
 @app.post("/api/save-analysis")
 async def save_analysis(req: Request):
@@ -95,6 +95,31 @@ async def save_analysis(req: Request):
 async def quick_fetch_chart(req: Request):
     payload = await req.json()
     return JSONResponse(api.quick_fetch_chart(payload))
+
+@app.get("/api/datalake/summary")
+async def datalake_summary():
+    return JSONResponse(api.get_datalake_summary())
+
+@app.post("/api/datalake/import-legacy")
+async def datalake_import_legacy():
+    return JSONResponse(api.import_legacy_to_datalake())
+
+@app.get("/api/datalake/gaps")
+async def datalake_gaps(exchange: str, symbol: str, interval: str = "minute"):
+    return JSONResponse(api.check_datalake_gaps(exchange, symbol, interval))
+
+@app.get("/api/datalake/query")
+async def datalake_query(exchange: str, symbol: str, interval: str = "minute", start_date: str = "", end_date: str = "", limit: int = 5000):
+    return JSONResponse(api.query_datalake(exchange, symbol, interval, start_date, end_date, limit))
+
+@app.post("/api/datalake/sync")
+async def datalake_sync(req: Request):
+    payload = await req.json()
+    return JSONResponse(api.sync_datalake(payload))
+
+@app.post("/api/shutdown")
+async def shutdown_server():
+    return JSONResponse(api.shutdown_app())
 
 def main():
     port = 8765
